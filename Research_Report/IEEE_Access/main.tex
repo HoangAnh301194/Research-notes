@@ -50,17 +50,35 @@ Continuous gesture recognition, edge artificial intelligence, human--robot inter
 \section{Proposed Method}
 \label{sec:method}
 
-\subsection{Overall Framework}
+\subsection{Problem Formulation and Overall Framework}
 \label{sec:framework}
+Continuous hand gesture recognition requires both gesture classification and temporal localization in untrimmed video sequences. Unlike isolated gesture classification, in which annotated temporal boundaries are provided, continuous recognition must distinguish gesture instances from non-gesture intervals and determine their temporal extent.
+
 Let an untrimmed RGB video be represented as
 \begin{equation}
 \mathcal V=\{I_t\}_{t=0}^{N-1},\qquad
 I_t\in\mathbb R^{3\times H_0\times W_0},
 \label{eq:video}
 \end{equation}
-where $N$ is the number of frames and $H_0,W_0$ are the original spatial dimensions. Let $\mathcal C=\{0,\ldots,C-1\}$ denote the class set, with class zero representing No Gesture. The objective is to estimate the frame-level label sequence
+where $N$ is the number of frames, $t$ is the zero-based frame index, and $H_0,W_0$ are the original spatial dimensions. Let $\mathcal C=\{0,\ldots,C-1\}$ denote the set of $C$ classes, with class zero representing No Gesture.
+
+In isolated gesture classification, the temporal boundaries of an annotated interval $[s,e]$, with $0\leq s\leq e<N$, are known. The corresponding subsequence is
 \begin{equation}
-\hat{\mathbf y}=(\hat y_0,\ldots,\hat y_{N-1})
+\mathcal V_{s:e}=\{I_t\}_{t=s}^{e}.
+\label{eq:isolated_interval}
+\end{equation}
+A temporal sampling and preprocessing operator $\mathcal P_{\mathrm{iso}}$ converts this interval into a fixed-length input clip:
+\begin{equation}
+\mathbf X=\mathcal P_{\mathrm{iso}}(\mathcal V_{s:e})
+\in\mathbb R^{3\times T\times H\times W},
+\label{eq:isolated_clip}
+\end{equation}
+where $T$ is the number of sampled frames and $H,W$ are the preprocessed spatial dimensions. The classifier $f_\theta$, parameterized by $\theta$, produces a class probability vector $\mathbf p=f_\theta(\mathbf X)\in[0,1]^C$, with $\sum_{c\in\mathcal C}p_c=1$. The objective is to predict the category of the given interval; the classification rule is detailed in Section~\ref{sec:isolated}.
+
+In continuous gesture recognition, the number, categories, and temporal boundaries of gesture instances are unknown at inference time. Given the complete video $\mathcal V$, the objective is to estimate the frame-level label sequence
+\begin{equation}
+\hat{\mathbf y}=(\hat y_0,\ldots,\hat y_{N-1}),
+\quad \hat y_t\in\mathcal C,
 \label{eq:frame_sequence}
 \end{equation}
 and the corresponding foreground segment set
@@ -68,9 +86,11 @@ and the corresponding foreground segment set
 \hat{\mathcal G}=\{(\hat s_j,\hat e_j,\hat c_j)\}_{j=1}^{M},
 \label{eq:segments}
 \end{equation}
-where $\hat s_j$, $\hat e_j$, and $\hat c_j\neq 0$ denote the inclusive start, inclusive end, and category of segment $j$.
+where $M$ is the number of predicted foreground segments, and $\hat s_j$, $\hat e_j$, and $\hat c_j\neq 0$ denote the inclusive start, inclusive end, and category of segment $j$, respectively.
 
-As illustrated in Fig.~\ref{fig:framework}, the framework comprises clip-level fine-tuning and two evaluation protocols: isolated gesture classification on annotated intervals and offline continuous gesture recognition on untrimmed videos. During continuous inference, overlapping windows are temporally sampled and classified by the fine-tuned model; window probabilities are projected onto the original timeline and averaged per frame prior to temporal segmentation without requiring ground-truth boundaries.
+As illustrated in Fig.~\ref{fig:framework}, the framework comprises clip-level fine-tuning and two evaluation protocols: isolated gesture classification and offline continuous gesture recognition. For each dataset, VideoMamba-Tiny is fine-tuned once, and the same resulting checkpoint is used for both protocols without training an additional temporal segmentation network. In continuous inference, overlapping temporal windows are extracted from the untrimmed video and sampled into fixed-length clips. The resulting class probabilities are projected onto the original timeline and averaged per frame, from which foreground gesture segments are extracted without requiring ground-truth boundaries at inference time.
+
+This formulation separates clip-level classification from temporal localization, enabling the recognition capability of the adopted backbone and its applicability to continuous video sequences to be evaluated within a unified framework.
 
 \begin{figure*}[!t]
 \centering
