@@ -22,3 +22,11 @@
 # Thư mục / File rác hệ thống (tuỳ chọn)
 .DS_Store
 Thumbs.db
+
+# Model checkpoints & weights
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.tar.gz

@@ -70,7 +70,7 @@ and the corresponding foreground segment set
 \end{equation}
 where $\hat s_j$, $\hat e_j$, and $\hat c_j\neq 0$ denote the inclusive start, inclusive end, and category of segment $j$.
 
-As illustrated in Fig.~\ref{fig:framework}, the framework contains a clip-level training stage and a continuous inference stage. Annotated video intervals are converted into fixed-length clips to fine-tune the classifier. During inference, overlapping windows are temporally sampled and processed using the trained model. Window probabilities are projected onto the original timeline and aggregated before temporal segmentation. This inference procedure does not require ground-truth boundaries.
+As illustrated in Fig.~\ref{fig:framework}, the framework comprises clip-level fine-tuning and two evaluation protocols: isolated gesture classification on annotated intervals and offline continuous gesture recognition on untrimmed videos. During continuous inference, overlapping windows are temporally sampled and classified by the fine-tuned model; window probabilities are projected onto the original timeline and averaged per frame prior to temporal segmentation without requiring ground-truth boundaries.
 
 \begin{figure*}[!t]
 \centering
@@ -82,35 +82,33 @@ As illustrated in Fig.~\ref{fig:framework}, the framework contains a clip-level 
 \subsection{VideoMamba-Based Isolated Gesture Recognition}
 \label{sec:isolated}
 \subsubsection{Video Representation and Preprocessing}
-Gesture instances vary in duration and motion speed. During isolated evaluation, a labeled interval $[s,e]$ is uniformly sampled at $T$ positions:
+Gesture instances vary in duration and motion speed. During fine-tuning with frame sampling rate $r=2$ (nominal span $Tr$), annotated segments longer than $Tr$ frames are sampled from a random $Tr$-frame sub-window (or a centered $Tr$-frame sub-window during validation) into $T$ frames, whereas shorter segments are sampled across the available interval with boundary clamping; horizontal flipping is disabled to preserve directional left/right gesture semantics. During isolated evaluation, each labeled interval $[s,e]$ is uniformly sampled across its full extent at $T$ zero-based positions ($T>1$):
 \begin{equation}
 u_i=\operatorname{round}\left(s+\frac{i(e-s)}{T-1}\right),
-\quad i=0,\ldots,T-1,
+\quad i=0,\ldots,T-1.
 \label{eq:isolated_sampling}
 \end{equation}
-where indices are zero-based and $T>1$. The selected frames are spatially resized to $H\times W$ and normalized using ImageNet statistics. Given pixel values scaled to $[0,1]$, channel normalization is
+At evaluation time, each selected frame is resized along its shorter side to $H$ while preserving aspect ratio, center-cropped to $H\times W$, scaled to $[0,1]$, and normalized per RGB channel:
 \begin{equation}
 X'_{c,i,h,w}=\frac{X_{c,i,h,w}-\mu_c}{\sigma_c},
 \end{equation}
-where $\boldsymbol\mu=(0.485,0.456,0.406)$ and $\boldsymbol\sigma=(0.229,0.224,0.225)$. The resulting clip tensor has shape
+using ImageNet mean $\boldsymbol\mu=(0.485,\allowbreak 0.456,\allowbreak 0.406)$ and standard deviation $\boldsymbol\sigma=(0.229,\allowbreak 0.224,\allowbreak 0.225)$. This yields the input clip tensor
 \begin{equation}
-\mathbf X\in\mathbb R^{3\times T\times H\times W}.
+\mathbf X\in\mathbb R^{3\times T\times H\times W},
 \end{equation}
-The implemented configuration is $T=16$ and $H=W=224$. Training augmentation is documented separately in the experimental setup.
+with $T=16$ and $H=W=224$.
 
 \subsubsection{Spatio-Temporal Token Embedding}
-The adopted VideoMamba-Tiny architecture \cite{li2024videomamba} partitions each clip into non-overlapping spatio-temporal patches and projects each patch into a $d$-dimensional embedding. For divisible input dimensions, the number of video tokens is
+As shown in Fig.~\ref{fig:backbone}, the adopted VideoMamba-Tiny architecture \cite{li2024videomamba} partitions each clip via 3D convolution into non-overlapping spatio-temporal patches of size $(P_t,P_h,P_w)$ and projects each patch into a $d$-dimensional embedding, producing
 \begin{equation}
-N_p=\frac{T}{P_t}\frac{H}{P_h}\frac{W}{P_w},
+N_p=\frac{T}{P_t}\frac{H}{P_h}\frac{W}{P_w}
 \label{eq:patch_count}
 \end{equation}
-where $P_t,P_h,P_w$ are patch dimensions. In the current configuration, $(P_t,P_h,P_w)=(1,16,16)$ and $d=192$, yielding $N_p=3136$. With a classification token and positional embeddings, the input sequence is
+patch tokens. With $(P_t,P_h,P_w)=(1,16,16)$ and $d=192$, each clip yields $N_p=3136$ patch tokens ($14\times 14$ per frame across $16$ frames). Prepending a learnable classification token and adding factorized spatial and temporal positional embeddings forms the initial token sequence of length $3137$:
 \begin{equation}
-\mathbf Z^{(0)}=\mathcal E(\mathbf X)
-\in\mathbb R^{(N_p+1)\times d},
+\mathbf Z^{(0)}=\mathcal E(\mathbf X)\in\mathbb R^{(N_p+1)\times d}.
 \label{eq:embedding}
 \end{equation}
-where $\mathcal E$ denotes embedding and token organization. The sequence contains 3137 tokens.
 
 \begin{figure*}[!t]
 \centering
@@ -120,83 +118,72 @@ where $\mathcal E$ denotes embedding and token organization. The sequence contai
 \end{figure*}
 
 \subsubsection{Bidirectional Selective State Space Modeling}
-State space models describe sequence evolution through a hidden state. A conventional continuous-time representation is
-\begin{align}
-\dot{\mathbf h}(t)&=\mathbf A\mathbf h(t)+\mathbf B\mathbf x(t),\\
-\mathbf o(t)&=\mathbf C\mathbf h(t)+\mathbf D\mathbf x(t),
-\end{align}
-where $\mathbf x$, $\mathbf h$, and $\mathbf o$ represent input, hidden state, and output. The matrices describe state evolution, input injection, readout, and direct feedthrough.
-
-Selective state space modeling uses input-dependent parameters to regulate information propagation \cite{gu2024mamba}. A generic discretized selective recurrence is
+Selective state space models \cite{gu2024mamba} propagate sequence information through a hidden state using input-dependent parameters:
 \begin{align}
 \mathbf h_i&=\overline{\mathbf A}_i\mathbf h_{i-1}
 +\overline{\mathbf B}_i\mathbf x_i,\label{eq:ssm_state}\\
-\mathbf o_i&=\mathbf C_i\mathbf h_i+\mathbf D\mathbf x_i.
+\mathbf o_i&=\mathbf C_i\mathbf h_i+\mathbf D\mathbf x_i,
 \label{eq:ssm_output}
 \end{align}
-For a zero-order-hold illustration, the effective discrete parameters can be expressed as
-\begin{align}
-\overline{\mathbf A}_i&=\exp(\Delta_i\mathbf A),\\
-\overline{\mathbf B}_i&=\int_0^{\Delta_i}
-\exp(\tau\mathbf A)\mathbf B_i\,d\tau,
-\end{align}
-where $\Delta_i$ denotes the input-dependent discretization step. These equations describe the state space principle rather than claiming that the fused implementation evaluates the integral explicitly.
+where $\mathbf x_i$, $\mathbf h_i$, and $\mathbf o_i$ denote the token input, latent state, and output at position $i$, and $(\overline{\mathbf A}_i,\overline{\mathbf B}_i,\mathbf C_i)$ are conditioned on the input via a selective step size $\Delta_i$.
 
-VideoMamba employs forward and backward selective scans within each clip. With sequence reversal $\mathcal R$, the two directional representations are conceptually expressed as
-\begin{align}
-\mathbf Z_f&=\mathrm{SSM}_f(\mathbf Z),\\
-\mathbf Z_b&=\mathcal R\bigl(\mathrm{SSM}_b(\mathcal R(\mathbf Z))\bigr).
-\end{align}
-The published backbone combines these representations through its existing bidirectional blocks. The Tiny configuration contains 24 layers. At fixed feature and state dimensions, selective scan scales linearly with token sequence length, whereas global pairwise self-attention has quadratic sequence-length complexity. This motivates the backbone selection but does not independently establish end-to-end speed.
+To capture non-causal context within an observed clip, VideoMamba applies forward and backward selective scans in each encoder block. Denoting sequence reversal by $\mathcal R$, the directional branches are
+\begin{equation}
+\mathbf Z_f=\mathrm{SSM}_f(\mathbf Z),\qquad
+\mathbf Z_b=\mathcal R\bigl(\mathrm{SSM}_b(\mathcal R(\mathbf Z))\bigr),
+\end{equation}
+whose outputs are summed before linear projection. VideoMamba-Tiny stacks 24 such bidirectional blocks followed by root-mean-square normalization (RMSNorm). At fixed feature and state dimensions, selective scanning scales linearly with token length $(N_p+1)$, whereas global pairwise self-attention scales quadratically; this motivates the lightweight backbone choice without independently establishing end-to-end system speed.
 
 \subsubsection{Gesture Classification}
-The final classification representation $\mathbf h_{\mathrm{cls}}$ is projected to logits:
+The normalized classification token $\mathbf h_{\mathrm{cls}}\in\mathbb R^d$ is linearly projected to class logits:
 \begin{equation}
-\mathbf z=\mathbf W_{\mathrm{cls}}\mathbf h_{\mathrm{cls}}+
-\mathbf b_{\mathrm{cls}}.
+\mathbf z=\mathbf W_{\mathrm{cls}}\mathbf h_{\mathrm{cls}}+\mathbf b_{\mathrm{cls}},
 \end{equation}
-Softmax converts these logits into class probabilities:
+and converted into class probabilities via softmax:
 \begin{equation}
 p_c=\frac{\exp(z_c)}{\sum_{r=0}^{C-1}\exp(z_r)},
 \quad c\in\mathcal C.
 \label{eq:softmax}
 \end{equation}
-The prediction is $\hat c=\argmax_{c\in\mathcal C}p_c$. For one-hot labels, the conventional supervised objective is
+The predicted clip label is
 \begin{equation}
-\mathcal L_{\mathrm{CE}}=-\frac{1}{B}
-\sum_{b=1}^{B}\sum_{c=0}^{C-1}y_{b,c}\log p_{b,c},
+\hat c=\argmax_{c\in\mathcal C}p_c.
 \end{equation}
-where $B$ denotes the batch size. The trained classifier is reused for continuous inference.
+Fine-tuning minimizes the standard cross-entropy loss over batch size $B$ without label smoothing or mixup:
+\begin{equation}
+\mathcal L_{\mathrm{CE}}=-\frac{1}{B}\sum_{b=1}^{B}\sum_{c=0}^{C-1}y_{b,c}\log p_{b,c}.
+\label{eq:ce_loss}
+\end{equation}
+The resulting classifier $f_\theta$ is reused directly for continuous inference.
 
 \subsection{Continuous Gesture Recognition}
 \label{sec:continuous}
 The clip-level classifier alone does not locate gestures in an untrimmed video. We construct overlapping windows, sample a fixed number of frames per window, and convert the resulting probabilities into a dense temporal representation. Figure~\ref{fig:temporal} illustrates the procedure.
 
 \subsubsection{Overlapping Temporal Window Construction}
-Let $L$ denote window length and $S$ the stride, with $1\leq S\leq L$. For $N>L$, the regular window starts are
+Let $L$ denote window length and $S$ the stride ($1\leq S\leq L$). For $N>L$, the regular window starts are
 \begin{equation}
-\mathcal S_{\mathrm{reg}}=
-\{kS:k=0,\ldots,\lfloor(N-L)/S\rfloor\}.
+\mathcal S_{\mathrm{reg}}=\{kS:k=0,\ldots,\lfloor(N-L)/S\rfloor\},
 \end{equation}
-The full set of starts is
+and the complete ordered start set is
 \begin{equation}
 \mathcal S=
 \begin{cases}
 \{0\},&N\leq L,\\
-\mathcal S_{\mathrm{reg}}\cup\{N-L\},&N>L.
+\mathcal S_{\mathrm{reg}}\cup\{N-L\},&N>L,
 \end{cases}
 \label{eq:starts}
 \end{equation}
-Duplicate starts are removed and the set is sorted. The tail-aligned window ensures coverage at the end of the sequence. For $s_k\in\mathcal S$, define
+with duplicates removed so that a tail-aligned window covers the end of the video. Each start $s_k\in\mathcal S$ defines a window
 \begin{equation}
-e_k=\min(s_k+L-1,N-1),\quad
+e_k=\min(s_k+L-1,N-1),\qquad
 W_k=\{I_t\}_{t=s_k}^{e_k}.
 \end{equation}
-The nominal overlap between regular full windows is
+Consecutive regular windows have nominal overlap
 \begin{equation}
-\rho=1-\frac{S}{L}.
+\rho=1-\frac{S}{L},
 \end{equation}
-The final tail-aligned window may have greater overlap.
+whereas the final tail-aligned window may overlap more strongly with its predecessor.
 
 \subsubsection{Fixed-Stride Temporal Sampling}
 Each window is sampled into $T$ frames. For the implemented settings, $L$ is divisible by $T$, giving $q=L/T$. The sampled clip is
@@ -223,54 +210,39 @@ CTPGesture v1 & 32 & 8 & 16 & 2\\
 \begin{figure*}[!t]
 \centering
 \methodfigure{Fig3}{Temporal sampling and probability aggregation}
-\caption{Overlapping temporal windows, fixed-stride sampling, window-to-frame probability aggregation, and temporal gesture segmentation.}
+\caption{Continuous inference timeline processing: (a) overlapping temporal windows and fixed-stride sampling, (b) window-to-frame probability aggregation and segment extraction, and (c) optional temporal post-processing.}
 \label{fig:temporal}
 \end{figure*}
 
 \subsubsection{Window-to-Frame Probability Aggregation}
-For $K=|\mathcal S|$ windows, let $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$ denote the softmax output of the trained model, with $\sum_c p_{k,c}=1$. The window probability matrix $\mathbf P\in\mathbb R^{K\times C}$ contains these vectors as rows.
-
-The coverage matrix $\mathbf A\in\{0,1\}^{N\times K}$ is defined by
-\begin{equation}
-A_{t,k}=
-\begin{cases}
-1,&s_k\leq t\leq e_k,\\
-0,&\text{otherwise}.
-\end{cases}
-\end{equation}
-Each frame may receive predictions from multiple overlapping windows. Its class probability is calculated as
+For each window $k\in\{0,\ldots,K-1\}$ with $K=|\mathcal S|$, the trained classifier outputs a probability vector $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$. Let $\mathcal K(t)=\{k:s_k\leq t\leq e_k\}$ denote the set of windows covering frame $t$. Frame-level class probabilities are computed by uniform arithmetic averaging over all covering windows:
 \begin{equation}
 \bar p_{t,c}=
-\frac{\sum_{k=0}^{K-1}A_{t,k}p_{k,c}}
-{\sum_{k=0}^{K-1}A_{t,k}}.
+\frac{1}{|\mathcal K(t)|}\sum_{k\in\mathcal K(t)}p_{k,c},
+\quad c\in\mathcal C.
 \label{eq:aggregation}
 \end{equation}
-Let $\mathbf D=\operatorname{diag}(\mathbf A\mathbf 1_K)$. For covered frames, the equivalent matrix representation is
-\begin{equation}
-\overline{\mathbf P}=\mathbf D^{-1}\mathbf A\mathbf P.
-\label{eq:matrix_aggregation}
-\end{equation}
-The notebooks accumulate each probability vector over its covered interval and divide by the coverage count without materializing $\mathbf A$. An uncovered frame, if any, receives unit probability for No Gesture. The procedure weights covering windows equally and does not introduce a learned attention mechanism.
+In implementation, each vector $\mathbf p_k$ is accumulated directly across $[s_k,e_k]$ and divided by the per-frame coverage count; any uncovered frame ($\mathcal K(t)=\emptyset$) defaults to unit probability for No Gesture ($c=0$). All covering windows receive equal weight without a learned temporal attention mechanism.
 
 \subsubsection{Temporal Gesture Segmentation}
-The raw label for frame $t$ is
+Each frame $t$ receives the raw label
 \begin{equation}
 \hat y_t=\argmax_{c\in\mathcal C}\bar p_{t,c}.
 \end{equation}
-Label transition points are
+Collecting label transition indices
 \begin{equation}
-\mathcal B=\{t:1\leq t<N,\ \hat y_t\neq\hat y_{t-1}\}.
+\mathcal B=\{t:1\leq t<N,\ \hat y_t\neq\hat y_{t-1}\}
 \end{equation}
-Define the ordered boundaries $(b_0,\ldots,b_J)$ by sorting $\{0,N\}\cup\mathcal B$. Each constant-label run is represented as $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Foreground segments are obtained by excluding No Gesture. This transformation requires no test-time annotations.
+and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations.
 
 \subsubsection{Optional Temporal Refinement}
-When enabled, a three-window moving average is applied before probability aggregation:
+When enabled for post-processing ablation, a three-window moving average with edge replication is applied before frame-level aggregation:
 \begin{equation}
 \tilde{\mathbf p}_k=
 \frac{\mathbf p_{\max(0,k-1)}+\mathbf p_k+
 \mathbf p_{\min(K-1,k+1)}}{3}.
 \end{equation}
-Subsequent heuristic segment-level operations may link same-class segments separated by short background intervals, remove short foreground segments, and optionally fill same-label neighbors. Raw predictions without refinement serve as the primary baseline. These conventional operations are not claimed as novel contributions.
+Subsequent heuristic segment-level operations may (i) iteratively merge same-class foreground segments separated by short intervening intervals of at most $\tau_{\mathrm{gap}}$ frames (regardless of the intervening label), and (ii) suppress foreground segments shorter than $\tau_{\mathrm{min}}$ frames by reassigning them to No Gesture, or---when neighbor filling is enabled---to the shared foreground class if both immediately adjacent segments carry the same non-background label and each lasts at least $\tau_{\mathrm{min}}$ frames. Raw predictions without refinement serve as the primary baseline; these conventional heuristics are not claimed as novel contributions.
 
 \subsection{Scope and Computational Considerations}
 \label{sec:scope}

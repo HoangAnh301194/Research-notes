@@ -1,7 +1,6 @@
 ---
 trigger: glob
-globs:
-  - Research_Report/IEEE_Access/**
+globs: Research_Report/IEEE_Access/**
 ---
 
 # Quy tắc biên dịch bài báo IEEE Access
