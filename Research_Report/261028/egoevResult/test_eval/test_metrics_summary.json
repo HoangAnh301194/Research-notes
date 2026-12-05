@@ -1,0 +1,18 @@
+{
+  "dataset": "EgoEvGesture (Heterogeneous Cleaned Split v1)",
+  "split": "test",
+  "num_samples": 1695,
+  "num_classes": 38,
+  "checkpoint_epoch_completed": 9,
+  "checkpoint_best_val_acc": 0.6952965235173824,
+  "test_top1_accuracy": 0.6200589970501474,
+  "test_top3_accuracy": 0.8342182890855457,
+  "test_top5_accuracy": 0.8702064896755162,
+  "test_balanced_accuracy": 0.6275029114699886,
+  "test_macro_f1": 0.612731095279698,
+  "test_weighted_f1": 0.6116187532987326,
+  "test_nll_loss": 2.5414900021918756,
+  "test_ece_15bins": 0.31909001866976416,
+  "test_brier_score": 0.680372038684471,
+  "evaluated_at_utc": "2026-12-03T04:19:34.726949+00:00"
+}
