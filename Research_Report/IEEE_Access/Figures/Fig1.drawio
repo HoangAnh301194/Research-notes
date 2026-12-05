@@ -4,7 +4,7 @@
             <root>
                 <mxCell id="0" />
                 <mxCell id="1" parent="0" />
-                <mxCell id="2" parent="1" style="whiteSpace=wrap;html=1;fillColor=#F4FBF5;strokeColor=#2D7600;strokeWidth=2;rounded=1;arcSize=9;dashed=1;dashPattern=5 4;" value="" vertex="1">
+                <mxCell id="2" parent="1" style="whiteSpace=wrap;html=1;fillColor=#F4FBF5;strokeColor=none;strokeWidth=2;rounded=1;arcSize=9;" value="" vertex="1">
                     <mxGeometry height="210" width="1196" x="22" y="18" as="geometry" />
                 </mxCell>
                 <mxCell id="3" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=19;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;text;strokeColor=none;fillColor=none;" value="(a) Clip-level fine-tuning (training)" vertex="1">
@@ -69,7 +69,7 @@
                         </Array>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="30" parent="1" style="whiteSpace=wrap;html=1;fillColor=#F3F8FE;strokeColor=#0D47A1;strokeWidth=2;rounded=1;arcSize=9;dashed=1;dashPattern=5 4;" value="" vertex="1">
+                <mxCell id="30" parent="1" style="whiteSpace=wrap;html=1;fillColor=#F3F8FE;strokeColor=none;strokeWidth=2;rounded=1;arcSize=9;" value="" vertex="1">
                     <mxGeometry height="205" width="1196" x="22" y="252" as="geometry" />
                 </mxCell>
                 <mxCell id="31" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=19;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;text;strokeColor=none;fillColor=none;" value="(b) Run flow 1: Isolated gesture classification" vertex="1">
@@ -129,7 +129,7 @@
                 <mxCell id="57" edge="1" parent="1" source="52" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#36393d;strokeWidth=2.5;endArrow=block;endFill=1;startArrow=none;fontFamily=Arial;exitX=0.5;exitY=0;entryX=0;entryY=0.5;" target="53" value="">
                     <mxGeometry relative="1" as="geometry" />
                 </mxCell>
-                <mxCell id="60" parent="1" style="whiteSpace=wrap;html=1;fillColor=#F6F4FB;strokeColor=#4A148C;strokeWidth=2;rounded=1;arcSize=9;dashed=1;dashPattern=5 4;" value="" vertex="1">
+                <mxCell id="60" parent="1" style="whiteSpace=wrap;html=1;fillColor=#F6F4FB;strokeColor=none;strokeWidth=2;rounded=1;arcSize=9;" value="" vertex="1">
                     <mxGeometry height="260" width="1196" x="22" y="480" as="geometry" />
                 </mxCell>
                 <mxCell id="61" parent="1" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=19;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;text;strokeColor=none;fillColor=none;" value="(c) Run flow 2: Continuous gesture recognition (offline)" vertex="1">

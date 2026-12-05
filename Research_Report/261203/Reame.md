@@ -54,6 +54,9 @@ Em đã xuất 184 keyframe theo danh sách mẫu đã chọn (76 mẫu dự đo
 - [error keyframe](../261028/egoevResult/test_eval/keyframes_error)
 
 ### 3. Chỉnh sửa các figure của bài báo
+
+Đã bỏ viền nét đứt của các khung nhóm trong bản Draw.io Fig. 1 và Fig. 2, giữ màu nền và luồng mũi tên. Các file PDF và ảnh minh họa cần xuất lại từ bản Draw.io mới.
+
 #### a. Fig. 1 - Overall Framework
 
 Sơ đồ hiện có gồm fine-tuning, isolated recognition và continuous recognition offline; cùng 1 pipeline sẽ có một trường màu. 
@@ -72,6 +75,9 @@ Sơ đồ hiện có gồm fine-tuning, isolated recognition và continuous reco
 - Mũi tên mô tả hướng forward và backward token class scan làm mờ đi . 
 
 ### 4. Tiến độ viết Proposed Method 
+
+**[Xem bản PDF bài báo IEEE Access](../IEEE_Access/main.pdf)**
+
 Hiện tại qua quá trình trao đổi, phản biện với chat gpt , gemini , claude thì em có list ra một số các câu hỏi để khi viết sẽ trình bày rõ trong quá trình viết proposed method nhưu sau ạ : 
 
     - Q1. Bài toán nghiên cứu là gì? Isolated và Continuous Recognition khác nhau như thế nào?
