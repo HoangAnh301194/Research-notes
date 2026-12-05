@@ -69,8 +69,6 @@ Bản thiết kế tổng hợp: [VideoMamba_Technical_Diagrams_v3.drawio](../IE
 
 ### 4. Tiến độ viết Proposed Method (cập nhật ngày 05/12/2026)
 
-Em đặt ra 13 câu hỏi để xây dựng nội dung Proposed Method. Đã cập nhật bản thảo Q1–Q5, tiếp tục hoàn thiện Q6–Q13.
-
 - Q1. Bài toán nghiên cứu là gì? Isolated và Continuous Recognition khác nhau như thế nào?
 - Q2. Tại sao sử dụng clip classification kết hợp probability aggregation thay vì mạng temporal segmentation end-to-end?
 - Q3. Tại sao lựa chọn State Space Model thay vì CNN, LSTM hoặc Transformer?
@@ -85,7 +83,7 @@ Em đặt ra 13 câu hỏi để xây dựng nội dung Proposed Method. Đã c�
 - Q12. Độ phức tạp tính toán của toàn bộ framework là bao nhiêu?
 - Q13. Phương pháp hiện tại là offline hay online?
 
-[Bản thảo bài báo](../IEEE_Access/main.tex) · [PDF](../IEEE_Access/main.pdf)
+Thầy cho em hỏi, em triển khai phần Proposed Method theo hướng trả lời các câu hỏi trên như vậy đã ổn chưa ạ? Thầy có góp ý em nên bỏ bớt hoặc bổ sung nội dung nào không ạ?
 
 ## B. Công việc tiếp theo
 
