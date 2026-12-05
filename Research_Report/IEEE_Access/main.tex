@@ -426,52 +426,62 @@ patch tokens. With $(P_t,P_h,P_w)=(1,16,16)$ and $d=192$, each clip yields $N_p=
 % and actual bidirectional block over textbook-only derivation figures.
 % TODO [FINAL]: archive/remove these research notes before submission.
 % ======================================================================
+% ======================================================================
+% RESEARCH NOTES Q5 | archived detailed manuscript text (not compiled)
+% The inherited SSM theory is intentionally omitted from the main text.
+% Retained for reference and implementation verification, not a new method.
+% \subsubsection{Bidirectional Selective State Space Modeling}
+% State space models represent sequential dependencies through latent state evolution. For a scalar input and output and an $m$-dimensional latent state, a conventional continuous-time SSM is expressed as
+% \begin{align}
+% \dot{\mathbf h}(t)&=\mathbf A\mathbf h(t)+\mathbf Bx(t),\\
+% o(t)&=\mathbf C\mathbf h(t)+Dx(t),
+% \end{align}
+% where $x(t)$, $\mathbf h(t)$, and $o(t)$ denote the input, latent state, and output, respectively. The matrices $\mathbf A\in\mathbb R^{m\times m}$, $\mathbf B\in\mathbb R^{m\times 1}$, and $\mathbf C\in\mathbb R^{1\times m}$ govern state evolution, input injection, and state readout, while $D$ represents direct feedthrough.
+% 
+% Under the zero-order hold assumption, the continuous model can be discretized as
+% \begin{align}
+% \overline{\mathbf A}&=\exp(\Delta\mathbf A),\\
+% \overline{\mathbf B}&=\int_0^\Delta
+% \exp(\tau\mathbf A)\mathbf B\,d\tau,
+% \end{align}
+% where $\Delta>0$ is the discretization step. For invertible $\mathbf A$, the latter is equivalent to $\mathbf A^{-1}(\exp(\Delta\mathbf A)-\mathbf I)\mathbf B$. The integral formulation also applies to singular $\mathbf A$.
+% 
+% Unlike conventional linear time-invariant SSMs, Mamba introduces input-dependent selection \cite{gu2024mamba}. Given the internal feature vector $\mathbf u_i$ at sequence position $i$, the selective parameters for an illustrative feature channel are
+% \begin{align}
+% \mathbf B_i&=f_B(\mathbf u_i),\\
+% \mathbf C_i&=f_C(\mathbf u_i),\\
+% \Delta_i&=\operatorname{softplus}
+% \bigl(b_\Delta+f_\Delta(\mathbf u_i)\bigr),
+% \end{align}
+% where $f_B$, $f_C$, and $f_\Delta$ are learnable projections, $b_\Delta$ is a bias, and $\operatorname{softplus}(v)=\log(1+\exp(v))$. The state dynamics $\mathbf A$ and direct feedthrough $D$ are learned but input-independent. Here $\Delta_i$ denotes a latent discretization step, not the physical interval between video frames.
+% 
+% The selective recurrence for a scalar channel input $x_i$ of $\mathbf u_i$ is
+% \begin{align}
+% \mathbf h_i&=\overline{\mathbf A}_i\mathbf h_{i-1}
+% +\overline{\mathbf B}_ix_i,
+% \label{eq:ssm_state}\\
+% o_i&=\mathbf C_i\mathbf h_i+Dx_i,
+% \label{eq:ssm_output}
+% \end{align}
+% with $\overline{\mathbf A}_i=\exp(\Delta_i\mathbf A)$ and the theoretical zero-order hold injection $\overline{\mathbf B}_i=\int_0^{\Delta_i}\exp(\tau\mathbf A)\mathbf B_i\,d\tau$. The input-dependent parameters regulate state retention, input injection, and state readout, thereby adapting information propagation to the sequence content.
+% 
+% The zero-order hold formulation describes the theoretical discretization. In the Mamba-1 reference selective scan, the input injection is computed using $\Delta_i\mathbf B_i$ in place of the exact integral, corresponding to a first-order approximation of the injection term, while the exponential state transition is retained.
+% % TODO [IMPL-Q5]: verify the exact dependency revision used in experiments
+% % before attributing this reference implementation to our trained model.
+% In practice, the recurrence operates over multiple internal feature channels, with channel-specific state dynamics and discretization steps. Since the resulting affine state updates can be composed associatively, a hardware-aware parallel scan can evaluate the sequence with linear computational work in its length for fixed feature and state dimensions.
+% 
+% To capture non-causal context within an observed clip, VideoMamba applies forward and backward selective scans in each encoder block. Denoting sequence reversal by $\mathcal R$, the directional branches are
+% \begin{equation}
+% \mathbf Z_f=\mathrm{SSM}_f(\mathbf Z),\qquad
+% \mathbf Z_b=\mathcal R\bigl(\mathrm{SSM}_b(\mathcal R(\mathbf Z))\bigr),
+% \end{equation}
+% whose outputs are summed before linear projection. VideoMamba-Tiny stacks 24 such bidirectional blocks followed by root-mean-square normalization (RMSNorm). For an input sequence of $(N_p+1)$ tokens, bidirectional scanning preserves linear sequence-length scaling under fixed feature and state dimensions. Actual end-to-end efficiency also depends on the inference configuration and implementation.
+% ======================================================================
+
 \subsubsection{Bidirectional Selective State Space Modeling}
-State space models represent sequential dependencies through latent state evolution. For a scalar input and output and an $m$-dimensional latent state, a conventional continuous-time SSM is expressed as
-\begin{align}
-\dot{\mathbf h}(t)&=\mathbf A\mathbf h(t)+\mathbf Bx(t),\\
-o(t)&=\mathbf C\mathbf h(t)+Dx(t),
-\end{align}
-where $x(t)$, $\mathbf h(t)$, and $o(t)$ denote the input, latent state, and output, respectively. The matrices $\mathbf A\in\mathbb R^{m\times m}$, $\mathbf B\in\mathbb R^{m\times 1}$, and $\mathbf C\in\mathbb R^{1\times m}$ govern state evolution, input injection, and state readout, while $D$ represents direct feedthrough.
+Mamba introduces input-dependent selection to regulate the retention, injection, and readout of information through latent states \cite{gu2024mamba}. Its selective scan supports linear computational scaling with sequence length under fixed feature and state dimensions. The underlying state space formulation and selective scan are described in \cite{gu2024mamba}.
 
-Under the zero-order hold assumption, the continuous model can be discretized as
-\begin{align}
-\overline{\mathbf A}&=\exp(\Delta\mathbf A),\\
-\overline{\mathbf B}&=\int_0^\Delta
-\exp(\tau\mathbf A)\mathbf B\,d\tau,
-\end{align}
-where $\Delta>0$ is the discretization step. For invertible $\mathbf A$, the latter is equivalent to $\mathbf A^{-1}(\exp(\Delta\mathbf A)-\mathbf I)\mathbf B$. The integral formulation also applies to singular $\mathbf A$.
-
-Unlike conventional linear time-invariant SSMs, Mamba introduces input-dependent selection \cite{gu2024mamba}. Given the internal feature vector $\mathbf u_i$ at sequence position $i$, the selective parameters for an illustrative feature channel are
-\begin{align}
-\mathbf B_i&=f_B(\mathbf u_i),\\
-\mathbf C_i&=f_C(\mathbf u_i),\\
-\Delta_i&=\operatorname{softplus}
-\bigl(b_\Delta+f_\Delta(\mathbf u_i)\bigr),
-\end{align}
-where $f_B$, $f_C$, and $f_\Delta$ are learnable projections, $b_\Delta$ is a bias, and $\operatorname{softplus}(v)=\log(1+\exp(v))$. The state dynamics $\mathbf A$ and direct feedthrough $D$ are learned but input-independent. Here $\Delta_i$ denotes a latent discretization step, not the physical interval between video frames.
-
-The selective recurrence for a scalar channel input $x_i$ of $\mathbf u_i$ is
-\begin{align}
-\mathbf h_i&=\overline{\mathbf A}_i\mathbf h_{i-1}
-+\overline{\mathbf B}_ix_i,
-\label{eq:ssm_state}\\
-o_i&=\mathbf C_i\mathbf h_i+Dx_i,
-\label{eq:ssm_output}
-\end{align}
-with $\overline{\mathbf A}_i=\exp(\Delta_i\mathbf A)$ and the theoretical zero-order hold injection $\overline{\mathbf B}_i=\int_0^{\Delta_i}\exp(\tau\mathbf A)\mathbf B_i\,d\tau$. The input-dependent parameters regulate state retention, input injection, and state readout, thereby adapting information propagation to the sequence content.
-
-The zero-order hold formulation describes the theoretical discretization. In the Mamba-1 reference selective scan, the input injection is computed using $\Delta_i\mathbf B_i$ in place of the exact integral, corresponding to a first-order approximation of the injection term, while the exponential state transition is retained.
-% TODO [IMPL-Q5]: verify the exact dependency revision used in experiments
-% before attributing this reference implementation to our trained model.
-In practice, the recurrence operates over multiple internal feature channels, with channel-specific state dynamics and discretization steps. Since the resulting affine state updates can be composed associatively, a hardware-aware parallel scan can evaluate the sequence with linear computational work in its length for fixed feature and state dimensions.
-
-To capture non-causal context within an observed clip, VideoMamba applies forward and backward selective scans in each encoder block. Denoting sequence reversal by $\mathcal R$, the directional branches are
-\begin{equation}
-\mathbf Z_f=\mathrm{SSM}_f(\mathbf Z),\qquad
-\mathbf Z_b=\mathcal R\bigl(\mathrm{SSM}_b(\mathcal R(\mathbf Z))\bigr),
-\end{equation}
-whose outputs are summed before linear projection. VideoMamba-Tiny stacks 24 such bidirectional blocks followed by root-mean-square normalization (RMSNorm). For an input sequence of $(N_p+1)$ tokens, bidirectional scanning preserves linear sequence-length scaling under fixed feature and state dimensions. Actual end-to-end efficiency also depends on the inference configuration and implementation.
+As illustrated in Fig.~\ref{fig:backbone}, VideoMamba extends this mechanism to video by scanning the spatio-temporal token sequence in both forward and reverse directions, enabling contextual modeling across spatial patches and frames within each observed clip \cite{li2024videomamba}. The directional features are aligned and combined before output projection. The adopted Tiny backbone comprises 24 bidirectional blocks followed by root-mean-square normalization (RMSNorm). We retain the original VideoMamba architecture without modifying its selective state space mechanism; the proposed framework instead operates on the resulting clip-level predictions.
 
 \subsubsection{Gesture Classification}
 The normalized classification token $\mathbf h_{\mathrm{cls}}\in\mathbb R^d$ is linearly projected to class logits:
