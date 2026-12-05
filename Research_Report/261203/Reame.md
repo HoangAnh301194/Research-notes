@@ -47,57 +47,50 @@ Em đã xuất 184 keyframe theo danh sách mẫu đã chọn (76 mẫu dự đo
 
 ![Keyframe preview](../261028/egoevResult/test_eval/keyframes_preview.png)
 
-[Danh sách keyframe (CSV: chỉ số mẫu, subject, nhãn thật, nhãn dự đoán, confidence và tên ảnh)](../261028/egoevResult/test_eval/keyframes_manifest.csv) · [Mẫu đúng](../261028/egoevResult/test_eval/keyframes_correct) · [Mẫu sai](../261028/egoevResult/test_eval/keyframes_error)
+- [Danh sách keyframe (CSV: chỉ số mẫu, subject, nhãn thật, nhãn dự đoán, confidence và tên ảnh)](../261028/egoevResult/test_eval/keyframes_manifest.csv)
+
+- [correct keyframe](../261028/egoevResult/test_eval/keyframes_correct)
+
+- [error keyframe](../261028/egoevResult/test_eval/keyframes_error)
 
 ### 3. Chỉnh sửa các figure của bài báo
-
-Phạm vi chỉnh sửa theo yêu cầu của thầy gồm Fig. 1 và Fig. 2. Dưới đây là nội dung hai sơ đồ hiện có trong bài báo.
-
 #### a. Fig. 1 - Overall Framework
 
-Sơ đồ hiện có gồm fine-tuning, isolated recognition và continuous recognition offline; thể hiện checkpoint dùng chung, đầu vào và đầu ra của hai giao thức. Liên quan Q1–Q2.
+Sơ đồ hiện có gồm fine-tuning, isolated recognition và continuous recognition offline; cùng 1 pipeline sẽ có một trường màu. 
 
 [Fig1.pdf](../IEEE_Access/Figures/Fig1.pdf) · [Fig1.drawio](../IEEE_Access/Figures/Fig1.drawio)
 
-#### b. Fig. 2 - VideoMamba-Tiny Architecture
+![alt text](image.png)
 
-Bản đã sửa gồm hai panel: clip-to-class computation và spatial-first bidirectional spatio-temporal scan/B-Mamba block. Sơ đồ thể hiện 16 RGB frames, patch embedding, 3137 tokens, 24 encoder layers, CLS và classifier; panel (b) mô tả thứ tự token theo frame, forward/backward scan, flip, Conv1D + SiLU, SSM, gating, fusion và residual. Liên quan Q5–Q6. Cần đối chiếu chi tiết kiến trúc với implementation trước khi chốt nội dung.
+#### b. Fig. 2 - VideoMamba-Tiny Architecture
 
 [Fig2.pdf đã sửa](../IEEE_Access/Figures/Fig2.pdf) · [Fig2.drawio](../IEEE_Access/Figures/Fig2.drawio)
 
-Bản thiết kế tổng hợp: [VideoMamba_Technical_Diagrams_v3.drawio](../IEEE_Access/Figures/VideoMamba_Technical_Diagrams_v3.drawio). Bản PDF bài báo đã được cập nhật trong [commit 99d4855](https://github.com/HoangAnh301194/Research-notes/commit/99d4855f4e845c4616f21766b649f6a4f5d1b446): [main.pdf](../IEEE_Access/main.pdf).
+![alt text](image-1.png)
 
-### 4. Tiến độ viết Proposed Method (cập nhật ngày 05/12/2026)
+- Khối mô tả chi tiết bên dưới cùng màu với khối đại diện trên pipeline ở bên trên 
+- Mũi tên mô tả hướng forward và backward token class scan làm mờ đi . 
 
-- Q1. Bài toán nghiên cứu là gì? Isolated và Continuous Recognition khác nhau như thế nào?
-- Q2. Tại sao sử dụng clip classification kết hợp probability aggregation thay vì mạng temporal segmentation end-to-end?
-- Q3. Tại sao lựa chọn State Space Model thay vì CNN, LSTM hoặc Transformer?
-- Q4. Tại sao lựa chọn VideoMamba-Tiny thay vì Small hoặc Middle?
-- Q5. Selective State Space Mechanism hoạt động như thế nào?
-- Q6. VideoMamba mô hình hóa đặc trưng không gian và thời gian như thế nào?
-- Q7. Tại sao sử dụng overlapping temporal windows?
-- Q8. Tại sao sử dụng fixed-stride temporal sampling?
-- Q9. Tại sao tổng hợp xác suất thay vì majority voting trên nhãn?
-- Q10. Tại sao sử dụng uniform weighting?
-- Q11. Xác định ranh giới cử chỉ từ frame-level prediction như thế nào?
-- Q12. Độ phức tạp tính toán của toàn bộ framework là bao nhiêu?
-- Q13. Phương pháp hiện tại là offline hay online?
+### 4. Tiến độ viết Proposed Method 
+Hiện tại qua quá trình trao đổi, phản biện với chat gpt , gemini , claude thì em có list ra một số các câu hỏi để khi viết sẽ trình bày rõ trong quá trình viết proposed method nhưu sau ạ : 
 
-Thầy cho em hỏi, em triển khai phần Proposed Method theo hướng trả lời các câu hỏi trên như vậy đã ổn chưa ạ? Thầy có góp ý em nên bỏ bớt hoặc bổ sung nội dung nào không ạ?
+    - Q1. Bài toán nghiên cứu là gì? Isolated và Continuous Recognition khác nhau như thế nào?
+    - Q2. Tại sao sử dụng clip classification kết hợp probability aggregation thay vì mạng temporal segmentation end-to-end?
+    - Q3. Tại sao lựa chọn State Space Model thay vì CNN, LSTM hoặc Transformer?
+    - Q4. Tại sao lựa chọn VideoMamba-Tiny thay vì Small hoặc Middle?
+    - Q5. Selective State Space Mechanism hoạt động như thế nào?
+    - Q6. VideoMamba mô hình hóa đặc trưng không gian và thời gian như thế nào?
+    - Q7. Tại sao sử dụng overlapping temporal windows?
+    - Q8. Tại sao sử dụng fixed-stride temporal sampling?
+    - Q9. Tại sao tổng hợp xác suất thay vì majority voting trên nhãn?
+    - Q10. Tại sao sử dụng uniform weighting?
+    - Q11. Xác định ranh giới cử chỉ từ frame-level prediction như thế nào?
+    - Q12. Độ phức tạp tính toán của toàn bộ framework là bao nhiêu? 
+    - Q13. Phương pháp hiện tại là offline hay online?
+
+Em xin phép nhận thêm ý kiến từ Thầy phần Proposed Method theo hướng trả lời các câu hỏi trên như vậy đã ổn chưa ạ? Thầy có góp ý em nên bỏ bớt hoặc bổ sung nội dung nào không ạ? Em cần chuẩn bị thêm các hình ảnh mô tả phương pháp, khái niệm nào không ạ ? 
 
 ## B. Công việc tiếp theo
 
-- Tiếp tục hoàn thiện nội dung Q6–Q13, kiểm tra công thức và thống nhất ký hiệu với mã nguồn.
-- Tìm tài liệu tham khảo để minh chứng cho từng luận điểm, đặc biệt là các mục TODO REF-Q1 đến REF-Q5 trong LaTeX.
-- Xác minh phiên bản selective scan sử dụng trong môi trường huấn luyện.
-- Rà soát Fig. 1 và Fig. 2 theo góp ý, đối chiếu kiến trúc với mã nguồn và xuất lại keyframe bị lỗi.
-- Hoàn thiện Proposed Method, kiểm tra bản PDF đã cập nhật và biên dịch lại sau các chỉnh sửa tiếp theo.
-- Sau khi hoàn thiện Proposed Method, viết chi tiết Experiments and Results; đánh giá độ chính xác, khả năng xác định ranh giới và hiệu quả tính toán dựa trên kết quả thực nghiệm.
-
-## C. Khó khăn
-
-- Kết quả EgoEvGesture trên tập test còn chênh lệch giữa các subject; cần phân tích nguyên nhân nhầm lớp, confidence và khác biệt dữ liệu.
-- Chưa có đầy đủ tài liệu tham khảo để đối chiếu và minh chứng cho từng luận điểm về lựa chọn kiến trúc, cơ chế SSM và thiết kế nhận dạng liên tục.
-- Cần thống nhất ký hiệu và công thức toán học với implementation thực tế, đặc biệt là sự khác biệt giữa rời rạc hóa ZOH lý thuyết và selective scan trong mã nguồn.
-- Cần chọn lọc lượng nội dung toán học và hình minh họa phù hợp với phạm vi Proposed Method, tránh trình bày quá dài phần kiến trúc kế thừa.
-- Cần phân định rõ nội dung phương pháp hiện tại, đóng góp thực nghiệm và các hướng phát triển chưa được triển khai, tránh đưa ra kết luận về độ chính xác hoặc hiệu quả tính toán khi chưa có đối chiếu thực nghiệm đầy đủ.
+- Tiếp tục viết tiếp proposed method 
+- Tìm tài liệu tham khảo dẫn chứng cho các công thức , phương pháp sử dụng 
