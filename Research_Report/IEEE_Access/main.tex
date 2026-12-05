@@ -52,6 +52,51 @@ Continuous gesture recognition, edge artificial intelligence, human--robot inter
 
 \subsection{Problem Formulation and Overall Framework}
 \label{sec:framework}
+% ======================================================================
+% RESEARCH NOTES Q1--Q2 | working material, not part of compiled manuscript
+% Q1: Problem formulation / distinction between evaluation protocols.
+% Confirmed by author: one dataset-specific fine-tuned checkpoint is reused
+% for isolated and continuous evaluation; no extra segmentation network.
+% Common notation: V=(I_0,...,I_{N-1}), I_t in R^{3 x H_0 x W_0};
+% C classes, class 0 = No Gesture for the continuous RGB pipeline.
+% Isolated: V_{s:e} -> X=P_iso(V_{s:e}) -> p=f_{theta*}(X);
+% hat c=argmax_c p_c, with given inclusive bounds s,e.
+% Continuous: V -> {X_k} -> {p_k=f_{theta*}(X_k)} -> hat y -> hat G;
+% hat y=(hat y_0,...,hat y_{N-1});
+% hat G={(hat s_j,hat e_j,hat c_j)}_{j=1}^M, hat c_j != 0.
+% FIGURE IDEA Q1 (original schematic, not empirical): annotated clips ->
+% fine-tuning -> shared checkpoint -> two branches: known interval ->
+% class; untrimmed video -> temporal processing -> classes and boundaries.
+% Compare against Fig1; reuse existing figure where possible.
+% TODO [REF-Q1]: find primary papers defining isolated vs continuous
+% gesture recognition and temporal localization (e.g. IPN-Hand and
+% CTPGesture primary dataset papers); verify class/background conventions.
+% Dataset-specific evaluation inclusion/exclusion belongs in Experiments.
+%
+% Q2: Why modular clip-based inference rather than a learned segmentation net?
+% 1. Shared checkpoint isolates the effect of temporal inference design.
+% 2. Distinguish window length L, sampled frames T, and window stride S.
+%    For divisible L/T: q=L/T; sampled indices s_k+i*q, i=0,...,T-1,
+%    with clamping for short videos (see implementation and Section C).
+%    Examples: L=16/32/64, T=16 -> q=1/2/4; all use 3 x 16 x 224 x 224.
+%    Actual sample span is (T-1)*q+1 frames, not always the full L.
+% 3. Aggregation/segmentation add zero learnable parameters:
+%    P_framework=P_classifier (including classification head).
+%    This does NOT imply zero compute, memory, or tunable hyperparameters.
+% 4. Long video: K approximately N/S; exact K=1 if N<=L, otherwise
+%    1+ceil((N-L)/S), for the implemented tail-aligned window scheme.
+%    Backbone arithmetic cost F_video=K*F_clip; runtime not inferred.
+% Limit: one probability vector per window, including mixed-class windows;
+% no learned boundary detector. Offline, not causal streaming.
+% FIGURE IDEAS Q2 (original schematics): (a) dedicated learned temporal
+% segmentation vs clip classifier + parameter-free temporal processing;
+% (b) shared checkpoint branch; (c) 16/32/64-frame sampling strips with
+% exactly 16 selected positions; (d) full pipeline and learnable blocks.
+% TODO [REF-Q2]: find prior sliding-window temporal recognition and
+% aggregation approaches, representative temporal segmentation methods,
+% and evidence of coverage/stride trade-offs. Cite the precise claims;
+% do not present conventional operations as new or assume a speedup.
+% ======================================================================
 Continuous hand gesture recognition requires both gesture classification and temporal localization in untrimmed video sequences. Unlike isolated gesture classification, in which annotated temporal boundaries are provided, continuous recognition must distinguish gesture instances from non-gesture intervals and determine their temporal extent.
 
 Let an untrimmed RGB video be represented as
@@ -103,9 +148,77 @@ The aggregation and segmentation stages introduce no additional learnable parame
 
 \subsection{Lightweight Video State Space Backbone}
 \label{sec:isolated}
+% ======================================================================
+% RESEARCH NOTES Q3--Q4 | working material, not part of compiled manuscript
+% Q3: Why selective SSMs?
+% Motivation: fine-grained hand pose, direction/order/duration of motion,
+% redundancy across nearby frames; identical poses can occur in opposite
+% motions (e.g. swipe left/right, zoom in/out, open/close).
+% Selectivity: B_i, C_i, Delta_i depend on input; latent state propagation
+% is input-dependent. Do not claim learned background removal, token
+% pruning, calibrated relevance, or superior accuracy without evidence.
+% For fixed feature/state dimensions, global self-attention pairwise
+% score work scales as O(n^2), selective scan as O(n) per direction.
+% QK^T in R^{n x n} per head; n=3137 -> n^2=9,840,769 score entries.
+% Score entries are not FLOPs; efficient attention can avoid materializing
+% the matrix; SSM runtime depends on dimensions, kernels and hardware.
+% Token count: n=T*(H/P_h)*(W/P_w)/P_t+1 for divisible dimensions.
+% With H=W=224, P_h=P_w=16, P_t=1:
+% T=8,16,32,64 -> n=1569,3137,6273,12545 (illustrative, not runs).
+% CNN: local receptive fields (architecture-dependent); LSTM: sequential
+% recurrent dependency, linear sequence work; Transformer: global or
+% efficient attention variants. Avoid blanket superiority claims.
+% FIGURE IDEAS Q3: (a) opposite gesture motion directions with similar
+% hand shapes; (b) redundant vs informative temporal context (conceptual,
+% NOT learned weights); (c) pairwise attention vs state propagation;
+% (d) n and n^2 scaling plot vs input frames (analytical, not latency).
+% TODO [REF-Q3]: Gu & Dao, Mamba (arXiv:2312.00752; COLM 2024);
+% Li et al., VideoMamba (ECCV 2024); find primary gesture recognition
+% papers for motion ordering and temporal context; cross-check each claim.
+%
+% Q4: Why Tiny rather than Small/Middle?
+% Candidate official configuration comparison (verify model zoo/code and
+% distinguish image-pretrained variants from video checkpoints):
+% Variant | blocks | d | nominal params
+% Tiny    | 24     | 192 | ~7M
+% Small   | 24     | 384 | ~26M
+% Middle  | 32     | 576 | ~74M
+% At same 16-frame 224x224 input and 1x16x16 patch size:
+% Z_Tiny in R^{3137 x 192}, Z_Small in R^{3137 x 384},
+% Z_Middle in R^{3137 x 576}. Token count unchanged; width differs.
+% Nominal reductions: 1-7/26=73.08%; 1-7/74=90.54%.
+% These are comparisons of rounded model-zoo counts, not measured
+% parameter reductions of dataset-specific video classifiers.
+% Weight storage only: M_weights=P*b/8 bytes (P params, b bits).
+% Nominal FP32: 28/104/296 MB (decimal); FP16: 14/52/148 MB;
+% INT8: 7/26/74 MB (hypothetical representation, not deployed).
+% Excludes activation, optimizer, workspaces, quantization metadata.
+% Linear layer example: W in R^{d x d}, P_linear=d^2+d with bias.
+% d^2=36,864/147,456/331,776; relative 1/4/9 (not full Mamba block).
+% Repeated clip inference: F_video=K*F_clip; fewer params alone do not
+% establish lower FLOPs, latency, or better accuracy.
+% FIGURE IDEAS Q4: (a) bar chart of nominal params Tiny/Small/Middle;
+% (b) token matrix widths with constant n and annotated block depth;
+% (c) theoretical weight storage vs precision; (d) model scale and
+% repeated-window cost motivation, later connect to measured benchmarks.
+% TODO [REF-Q4]: verify official VideoMamba Model Zoo, factory functions,
+% source checkpoint, temporal kernel size, depths and embedding widths:
+% https://github.com/OpenGVLab/VideoMamba
+% Cite Li et al. and exact table/config source; report exact dataset-
+% specific parameter counts and measured costs in Experiments.
+% TODO [FIG-Q1-Q4]: select useful schematics, consolidate with Fig1--3;
+% redraw in existing Draw.io style after source verification. These
+% comments preserve figure concepts; no new figure files are embedded.
+% TODO [FINAL]: remove or archive working notes before submission.
+% ======================================================================
 Dynamic hand gesture recognition requires modeling both spatial hand configurations and their temporal evolution, as gestures with similar visual appearances may differ in motion direction, ordering, and duration. Video sequences also contain substantial redundancy across adjacent frames, motivating a sequence modeling architecture capable of integrating informative spatio-temporal features while controlling computational complexity.
 
 Selective state space models (SSMs) provide an input-dependent mechanism for regulating information propagation through latent states \cite{gu2024mamba}. Unlike global self-attention, which explicitly models pairwise token interactions, selective scanning exhibits linear computational scaling with sequence length under fixed feature and state dimensions. These properties motivate the adoption of VideoMamba \cite{li2024videomamba} as the recognition backbone for investigating the accuracy--efficiency trade-off in continuous hand gesture recognition.
+
+% Q4 DRAFT: verify nominal model size against official configuration.
+Among the available VideoMamba variants, the Tiny configuration is adopted to investigate continuous gesture recognition under a compact model parameter budget. VideoMamba-Tiny uses 24 bidirectional state space blocks with an embedding dimension of 192 and has approximately 7 million parameters \cite{li2024videomamba}. Relative to larger variants, the Tiny configuration reduces feature dimensionality while retaining the underlying bidirectional selective state space mechanism.
+
+The compact architecture is particularly relevant to the proposed clip-based framework, in which the backbone is repeatedly evaluated over overlapping temporal windows. This choice establishes a compact model configuration for investigating recognition performance and temporal localization under computational constraints, without presupposing an empirical advantage over other architectures.
 
 \subsubsection{Video Representation and Preprocessing}
 Gesture instances vary in duration and motion speed. During fine-tuning with frame sampling rate $r=2$ (nominal span $Tr$), annotated segments longer than $Tr$ frames are sampled from a random $Tr$-frame sub-window (or a centered $Tr$-frame sub-window during validation) into $T$ frames, whereas shorter segments are sampled across the available interval with boundary clamping; horizontal flipping is disabled to preserve directional left/right gesture semantics. During isolated evaluation, each labeled interval $[s,e]$ is uniformly sampled across its full extent at $T$ zero-based positions ($T>1$):
