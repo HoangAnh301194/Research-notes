@@ -2,14 +2,72 @@
 
 ## A. Công việc đã làm
 
-### 1. Thực nghiệm và chuẩn bị bài báo
+### 1. Test checkpoint EgoEvGesture
 
-- Chạy test checkpoint Egoev dataset.
-- Xuất keyframe.
-- Chỉnh sửa lại các sơ đồ.
-- Viết lại nội dung Proposed Method.
+Em đã chạy đánh giá checkpoint VideoMamba-Tiny trên EgoEvGesture (Heterogeneous Cleaned Split v1), gồm 38 lớp. Checkpoint được chọn theo validation accuracy trong quá trình huấn luyện; file kết quả ghi checkpoint hoàn thành epoch 9.
 
-### 2. Tiến độ viết Proposed Method (cập nhật ngày 05/12/2026)
+#### a. Kết quả validation và test
+
+- Best validation accuracy: **69,53%**.
+- Tập test độc lập: 1.695 mẫu, gồm Subject 1, Subject 2 và Subject 9.
+- Test Top-1 accuracy: **62,01%** (1051/1695 mẫu đúng).
+- Test Top-3 accuracy: **83,42%**.
+- Test Top-5 accuracy: **87,02%**.
+- Balanced accuracy: 62,75%.
+- Macro-F1: 61,27%.
+- Weighted-F1: 61,16%.
+- NLL loss: 2,5415; ECE (15 bins): 0,3191; Brier score: 0,6804.
+
+Accuracy trên tập test thấp hơn best validation accuracy 7,52 điểm phần trăm. Kết quả validation là giá trị lưu trong checkpoint, không phải một lần chạy lại toàn bộ tập validation. Các chỉ số còn lại ở trên được tính trên test split, không gọi là validation.
+
+#### b. Kết quả theo subject và lớp
+
+- Subject 1: 674 mẫu, Top-1 69,14%, Macro-F1 67,57%.
+- Subject 2: 597 mẫu, Top-1 48,91%, Macro-F1 44,24%.
+- Subject 9: 424 mẫu, Top-1 69,10%, Macro-F1 63,77%.
+- Các lớp có F1 thấp gồm class 37 (12,70%), class 8 (19,05%) và class 25 (29,41%). Class 2 đạt F1 93,18%.
+
+Subject 2 thấp hơn hai subject còn lại khoảng 20 điểm phần trăm Top-1. Cần phân tích khác biệt dữ liệu giữa các subject và các cặp lớp dễ nhầm lẫn; chưa đủ căn cứ để kết luận nguyên nhân. ECE tương đối cao cho thấy cần thận trọng khi diễn giải confidence.
+
+![Confusion matrix trên tập test EgoEvGesture](../261028/egoevResult/test_eval/confusion_matrix_test.png)
+
+![F1 theo lớp trên tập test](../261028/egoevResult/test_eval/per_class_f1_test.png)
+
+![Accuracy theo subject](../261028/egoevResult/test_eval/per_subject_accuracy_test.png)
+
+Dữ liệu kết quả: [test_metrics_summary.json](../261028/egoevResult/test_eval/test_metrics_summary.json), [per_subject_metrics.csv](../261028/egoevResult/test_eval/per_subject_metrics.csv), [per_class_metrics.csv](../261028/egoevResult/test_eval/per_class_metrics.csv), [test_predictions.csv](../261028/egoevResult/test_eval/test_predictions.csv).
+
+### 2. Xuất keyframe và phân tích lỗi
+
+Em đã xuất 184 keyframe theo manifest, gồm 76 mẫu dự đoán đúng và 108 mẫu dự đoán sai được chọn để phân tích định tính. Đây là số mẫu được chọn để minh họa, không phải tổng số dự đoán đúng/sai trên toàn bộ tập test. Có một file keyframe đúng đang có kích thước 0 byte, cần xuất lại trước khi đưa vào bài báo.
+
+[Keyframe preview](../261028/egoevResult/test_eval/keyframes_preview.png) · [Manifest](../261028/egoevResult/test_eval/keyframes_manifest.csv) · [Mẫu đúng](../261028/egoevResult/test_eval/keyframes_correct) · [Mẫu sai](../261028/egoevResult/test_eval/keyframes_error)
+
+### 3. Chỉnh sửa các figure của bài báo
+
+Em đã chỉnh sửa sơ đồ Fig. 2 và Fig. 3 theo góp ý, lưu bản Draw.io và xuất lại PDF. Các thay đổi được lưu trong [commit bab8b8f](https://github.com/HoangAnh301194/Research-notes/commit/bab8b8fb4b82bfa0028375c0032dd1cd3d566606). Fig. 1 đã có từ trước, không thay đổi trong commit này.
+
+#### a. Fig. 1 - Overall Framework
+
+Sơ đồ hiện có gồm fine-tuning, isolated recognition và continuous recognition offline; thể hiện checkpoint dùng chung, đầu vào và đầu ra của hai giao thức. Liên quan Q1–Q2.
+
+[Fig1.pdf](../IEEE_Access/Figures/Fig1.pdf) · [Fig1.drawio](../IEEE_Access/Figures/Fig1.drawio)
+
+#### b. Fig. 2 - VideoMamba-Tiny Architecture
+
+Bản đã sửa gồm hai panel: clip-to-class computation và spatial-first bidirectional spatio-temporal scan/B-Mamba block. Sơ đồ thể hiện 16 RGB frames, patch embedding, 3137 tokens, 24 encoder layers, CLS và classifier; panel (b) mô tả thứ tự token theo frame, forward/backward scan, flip, Conv1D + SiLU, SSM, gating, fusion và residual. Liên quan Q5–Q6. Cần đối chiếu chi tiết kiến trúc với implementation trước khi chốt nội dung.
+
+[Fig2.pdf đã sửa](../IEEE_Access/Figures/Fig2.pdf) · [Fig2.drawio](../IEEE_Access/Figures/Fig2.drawio)
+
+#### c. Fig. 3 - Temporal Sampling and Aggregation
+
+Bản đã sửa cập nhật cách trình bày ký hiệu xác suất và công thức tổng hợp, thể hiện ba panel: overlapping windows/fixed-stride sampling, window-to-frame probability aggregation/segment extraction và optional refinement. Có ví dụ IPN-Hand và CTPGesture v1, overlap 75%, ví dụ tổng hợp xác suất tại frame t=40 và các bước smoothing, gap linking, loại segment ngắn. Giá trị xác suất trong hình là ví dụ minh họa, không phải số liệu test. Liên quan Q7–Q11.
+
+[Fig3.pdf đã sửa](../IEEE_Access/Figures/Fig3.pdf) · [Fig3.drawio](../IEEE_Access/Figures/Fig3.drawio)
+
+Bản thiết kế tổng hợp: [VideoMamba_Technical_Diagrams_v3.drawio](../IEEE_Access/Figures/VideoMamba_Technical_Diagrams_v3.drawio). Bản PDF bài báo đã được cập nhật trong [commit 99d4855](https://github.com/HoangAnh301194/Research-notes/commit/99d4855f4e845c4616f21766b649f6a4f5d1b446): [main.pdf](../IEEE_Access/main.pdf).
+
+### 4. Tiến độ viết Proposed Method (cập nhật ngày 05/12/2026)
 
 Hiện tại em đang viết Section III - Proposed Method theo định dạng IEEE Access. Hướng nghiên cứu là đánh giá khả năng sử dụng VideoMamba-Tiny cho nhận dạng cử chỉ tay liên tục với mô hình có quy mô tham số nhỏ. Em sử dụng chung một checkpoint đã fine-tune trên từng dataset cho hai giao thức Isolated Recognition và Continuous Recognition, không huấn luyện thêm mạng phân đoạn thời gian. Phần VideoMamba là kiến trúc kế thừa; trọng tâm bài báo là thiết kế quy trình nhận dạng liên tục và đánh giá thực nghiệm.
 
@@ -18,6 +76,8 @@ Hiện tại em đang viết Section III - Proposed Method theo định dạng I
 #### 1. Problem Formulation and Overall Framework
 
 ##### Q1. Bài toán nghiên cứu là gì? Isolated và Continuous Recognition khác nhau như thế nào?
+
+**Hướng trình bày:**
 
 Định nghĩa video đầu vào, tập lớp Gesture/No Gesture, clip có ranh giới cho trước, chuỗi nhãn theo frame và tập segment dự đoán. Làm rõ hai giao thức sử dụng chung checkpoint trên mỗi dataset. Trình bày sơ đồ tổng quan Fig. 1.
 
@@ -68,6 +128,10 @@ where $M$ is the number of predicted foreground segments, and $\hat s_j$, $\hat 
 
 As illustrated in Fig. `\ref{fig:framework}`, the framework comprises clip-level fine-tuning and two evaluation protocols: isolated gesture classification and offline continuous gesture recognition. For each dataset, VideoMamba-Tiny is fine-tuned once, and the same resulting checkpoint is used for both protocols without training an additional temporal segmentation network. In continuous inference, overlapping temporal windows are extracted from the untrimmed video and sampled into fixed-length clips. The resulting class probabilities are projected onto the original timeline and averaged per frame, from which foreground gesture segments are extracted without requiring ground-truth boundaries at inference time.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 1 hiện có: [PDF](../IEEE_Access/Figures/Fig1.pdf). Đã thể hiện hai giao thức dùng chung checkpoint; dự kiến bổ sung keyframe thật nếu cần.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Hoàn thiện Fig. 1 với ba nhánh: fine-tuning, isolated inference trên clip đã cắt và continuous inference trên video chưa cắt. Dùng cùng một khối checkpoint cho hai nhánh đánh giá; minh họa đầu ra isolated là một nhãn, đầu ra continuous là timeline có ranh giới cử chỉ. Có thể dùng keyframe thật để thể hiện đoạn Gesture và No Gesture.
@@ -75,6 +139,8 @@ Hoàn thiện Fig. 1 với ba nhánh: fine-tuning, isolated inference trên clip
 **Tiến độ:** Đã viết.
 
 ##### Q2. Tại sao sử dụng clip classification kết hợp probability aggregation thay vì mạng temporal segmentation end-to-end?
+
+**Hướng trình bày:**
 
 Tách phân loại và xác định ranh giới; tái sử dụng classifier, không thêm tham số học được ở khâu tổng hợp. Điều chỉnh phạm vi quan sát và mật độ dự đoán thông qua window length, sampling và stride. Nêu hạn chế khi window chứa nhiều cử chỉ hoặc đi qua ranh giới.
 
@@ -86,6 +152,10 @@ The modular design separates clip-level classification from temporal localizatio
 
 The aggregation and segmentation stages introduce no additional learnable parameters. This design provides a controlled setting for investigating the trade-off between gesture classification performance, temporal localization accuracy, and computational efficiency without introducing a separate trainable segmentation network. However, since each window produces a single class probability vector, temporal localization depends on the quality of the clip-level predictions and the temporal inference configuration, particularly for windows spanning gesture boundaries or containing multiple gesture categories. The inference procedure and its computational considerations are detailed in Sections `\ref{sec:continuous}` and `\ref{sec:scope}`, respectively.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 1 và Fig. 3 hiện có: [Fig. 1](../IEEE_Access/Figures/Fig1.pdf), [Fig. 3 đã sửa](../IEEE_Access/Figures/Fig3.pdf).
+
 **Hình minh họa dự kiến thiết kế:**
 
 Thiết kế sơ đồ đối chiếu mạng temporal segmentation có khối học được riêng với pipeline clip classifier + aggregation không thêm tham số. Đánh dấu khối có/không có tham số học được; minh họa 16, 32, 64 frame được lấy mẫu thành cùng 16 frame. Tích hợp phần tổng quan vào Fig. 1 và phần lấy mẫu vào Fig. 3 để tránh trùng hình.
@@ -95,6 +165,8 @@ Thiết kế sơ đồ đối chiếu mạng temporal segmentation có khối h�
 #### 2. Lightweight Video State Space Backbone
 
 ##### Q3. Tại sao lựa chọn State Space Model thay vì CNN, LSTM hoặc Transformer?
+
+**Hướng trình bày:**
 
 Phân tích phụ thuộc thời gian, hướng và thứ tự chuyển động, tính dư thừa của video. Giải thích selective mechanism và so sánh độ phức tạp theo chiều dài chuỗi: selective scan O(n), global self-attention O(n²) khi cố định các chiều đặc trưng và trạng thái. Không mặc định SSM nhanh hoặc chính xác hơn.
 
@@ -114,6 +186,8 @@ Dùng chuỗi keyframe của hai cử chỉ có tư thế tương tự nhưng h�
 
 ##### Q4. Tại sao lựa chọn VideoMamba-Tiny thay vì Small hoặc Middle?
 
+**Hướng trình bày:**
+
 Trình bày quy mô mô hình, 24 blocks, embedding dimension 192 và khoảng 7 triệu tham số của Tiny. So sánh cấu hình danh nghĩa với các phiên bản lớn hơn, giải thích lựa chọn backbone nhỏ khi cần inference nhiều window. Đối chiếu số tham số chính xác với checkpoint và nguồn gốc kiến trúc.
 
 **Nội dung đã viết trong bài báo:**
@@ -131,6 +205,8 @@ Dự kiến vẽ biểu đồ số tham số danh nghĩa Tiny/Small/Middle sau k
 **Tiến độ:** Đã viết bản thảo.
 
 ##### Q5. Selective State Space Mechanism hoạt động như thế nào?
+
+**Hướng trình bày:**
 
 Trình bày mô hình trạng thái liên tục, rời rạc hóa Zero-Order Hold, phương trình truy hồi, sự khác nhau giữa LTI SSM và Selective SSM. Giải thích B, C, Delta phụ thuộc đầu vào, A và D không phụ thuộc trực tiếp vào token. Phân biệt ZOH lý thuyết với phép tính input injection trong reference implementation; giải thích associative parallel scan.
 
@@ -190,6 +266,10 @@ with $\overline{\mathbf A}_i=\exp(\Delta_i\mathbf A)$ and the theoretical zero-o
 The zero-order hold formulation describes the theoretical discretization. In the Mamba-1 reference selective scan, the input injection is computed using $\Delta_i\mathbf B_i$ in place of the exact integral, corresponding to a first-order approximation of the injection term, while the exponential state transition is retained.
 In practice, the recurrence operates over multiple internal feature channels, with channel-specific state dynamics and discretization steps. Since the resulting affine state updates can be composed associatively, a hardware-aware parallel scan can evaluate the sequence with linear computational work in its length for fixed feature and state dimensions.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 2 đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig2.pdf). Panel (b) đã có SSM block hai hướng; các hình dẫn xuất và selective parameter chi tiết vẫn là kế hoạch.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Dự kiến thiết kế sơ đồ hệ trạng thái liên tục và ZOH; đối chiếu LTI recurrence với convolution; sơ đồ token sinh B_i, C_i, Delta_i và cập nhật trạng thái; đồ thị suy giảm e^(-a Delta); sơ đồ parallel prefix scan; sơ đồ hai nhánh Conv1D–SiLU–SSM và SiLU gate. Ưu tiên hình selective mechanism và block thực tế để bổ sung Fig. 2, các hình cơ sở lý thuyết còn lại dùng khi cần. Đồ thị retention chỉ là minh họa toán học, không phải dữ liệu đo từ model.
@@ -197,6 +277,8 @@ Dự kiến thiết kế sơ đồ hệ trạng thái liên tục và ZOH; đố
 **Tiến độ:** Đã viết.
 
 ##### Q6. VideoMamba mô hình hóa đặc trưng không gian và thời gian như thế nào?
+
+**Hướng trình bày:**
 
 Trình bày 3D patch embedding, kích thước tensor (3 × 16 × 224 × 224), 3136 patch tokens và CLS token, spatial/temporal positional embedding, thứ tự token, forward/backward selective scan, feature fusion, residual, RMSNorm và classification head. Đối chiếu Fig. 2 với mã nguồn.
 
@@ -276,6 +358,10 @@ $$
 
 The resulting classifier $f_\theta$ is reused directly for continuous inference.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 2 đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig2.pdf). Đã có clip-to-class và spatial-first bidirectional scan; cần kiểm tra token ordering, gating và residual với code.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Hoàn thiện Fig. 2 theo dòng tensor từ RGB clip 3 × 16 × 224 × 224 qua Conv3D, grid patch 16 × 14 × 14, sequence 3137 × 192, encoder 24 blocks, CLS và classifier. Vẽ chi tiết một bidirectional block với nhánh thuận/ngược, đảo thứ tự, phép fusion, residual và normalization đúng implementation. Dự kiến thêm hình phân rã spatial/temporal positional embedding và token ordering.
@@ -285,6 +371,8 @@ Hoàn thiện Fig. 2 theo dòng tensor từ RGB clip 3 × 16 × 224 × 224 qua C
 #### 3. Continuous Gesture Recognition
 
 ##### Q7. Tại sao sử dụng overlapping temporal windows?
+
+**Hướng trình bày:**
 
 Giải thích tác dụng của cửa sổ chồng lấn trong việc quan sát cử chỉ tại nhiều vị trí, giảm phụ thuộc vào một cửa sổ cắt qua ranh giới. Trình bày công thức start/end, overlap ratio và tail-aligned window; không khẳng định chồng lấn luôn cải thiện độ chính xác.
 
@@ -324,6 +412,10 @@ $$
 
 whereas the final tail-aligned window may overlap more strongly with its predecessor.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 3(a) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã minh họa cửa sổ chồng lấn, L/S và overlap 75%.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Vẽ timeline video có Gesture/No Gesture và các window chồng lấn, ghi rõ L và S; đối chiếu non-overlapping với overlapping windows khi ranh giới cử chỉ nằm giữa hai window. Minh họa trường hợp cửa sổ cuối được căn theo N−L để phủ hết video. Tích hợp vào Fig. 3(a).
@@ -331,6 +423,8 @@ Vẽ timeline video có Gesture/No Gesture và các window chồng lấn, ghi r�
 **Tiến độ:** Có bản thảo, cần bổ sung lập luận.
 
 ##### Q8. Tại sao sử dụng fixed-stride temporal sampling?
+
+**Hướng trình bày:**
 
 Phân biệt window length L, số frame đầu vào T, window stride S và sampling stride q = L/T. Trình bày cách lấy mẫu cố định 16 frame; IPN-Hand L=64, S=16, q=4; CTPGesture v1 L=32, S=8, q=2. Phân tích đánh đổi giữa phạm vi quan sát và mất thông tin chuyển động nhanh.
 
@@ -347,6 +441,10 @@ $$
 
 Index clipping handles short videos. Unlike $S$, which controls the spacing of window predictions, $q$ controls the spacing of sampled frames within a window. Thus, the temporal coverage is decoupled from the backbone input size. The current configurations are shown in Table `\ref{tab:windows}`.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 3(a) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã có sampling offsets q=4 và q=2; hình riêng về video ngắn chưa thiết kế.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Vẽ hai dải window 64 và 32 frame, tô màu 16 frame được chọn tương ứng q=4 và q=2; chú thích S là bước dịch giữa các window, q là bước lấy mẫu bên trong window. Minh họa cùng một tensor đầu vào backbone và trường hợp lặp frame cuối ở video ngắn. Ghép vào Fig. 3(a).
@@ -354,6 +452,8 @@ Vẽ hai dải window 64 và 32 frame, tô màu 16 frame được chọn tương
 **Tiến độ:** Có bản thảo, cần hoàn thiện.
 
 ##### Q9. Tại sao tổng hợp xác suất thay vì majority voting trên nhãn?
+
+**Hướng trình bày:**
 
 Chiếu vector xác suất của từng window về timeline, lấy trung bình tại mỗi frame rồi argmax. Giải thích việc giữ thông tin điểm số của nhiều lớp thay vì chỉ giữ nhãn top-1; minh họa bằng ví dụ số. Không giả định xác suất đã được calibration.
 
@@ -372,6 +472,10 @@ $$
 
 In implementation, each vector $\mathbf p_k$ is accumulated directly across $[s_k,e_k]$ and divided by the per-frame coverage count; any uncovered frame ($\mathcal K(t)=\emptyset$) defaults to unit probability for No Gesture ($c=0$).
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 3(b) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã có ví dụ xác suất tại t=40; đối chiếu majority voting vẫn là kế hoạch.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Vẽ timeline các window kèm vector xác suất, ma trận window-to-frame coverage và heatmap xác suất sau tổng hợp. Thêm ví dụ nhỏ hai hoặc ba lớp, minh họa trường hợp majority voting và probability averaging cho kết quả khác nhau. Dùng số liệu giả lập có chú thích hoặc trích log thật sau khi kiểm tra. Ghép vào Fig. 3(b).
@@ -379,6 +483,8 @@ Vẽ timeline các window kèm vector xác suất, ma trận window-to-frame cov
 **Tiến độ:** Có công thức, cần bổ sung lập luận.
 
 ##### Q10. Tại sao sử dụng uniform weighting?
+
+**Hướng trình bày:**
 
 Giải thích trung bình đều là baseline đơn giản, không thêm tham số học được. Phân tích hạn chế ở biên cửa sổ, đề xuất Gaussian weighting hoặc confidence weighting để khảo sát nếu có thí nghiệm; chưa xem các phương án đó là thành phần đã triển khai.
 
@@ -388,6 +494,10 @@ Giải thích trung bình đều là baseline đơn giản, không thêm tham s�
 
 All covering windows receive equal weight without a learned temporal attention mechanism.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 3(b) đã có uniform mean: [PDF](../IEEE_Access/Figures/Fig3.pdf). Gaussian weighting chưa được xác nhận triển khai.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Vẽ đồ thị trọng số theo vị trí tương đối trong window: uniform là đường ngang, Gaussian là đường cong có đỉnh ở giữa. Minh họa phép tổng hợp nhiều window có trọng số và sự khác biệt với trung bình đều. Chỉ đưa Gaussian vào sơ đồ phương pháp chính nếu đã triển khai và đánh giá; hiện là hình nghiên cứu/ablation dự kiến.
@@ -395,6 +505,8 @@ Vẽ đồ thị trọng số theo vị trí tương đối trong window: unifor
 **Tiến độ:** Có bản thảo, cần hoàn thiện.
 
 ##### Q11. Xác định ranh giới cử chỉ từ frame-level prediction như thế nào?
+
+**Hướng trình bày:**
 
 Trình bày argmax, phát hiện điểm chuyển nhãn, gom các frame liên tiếp cùng lớp và loại No Gesture. Xem xét video ngắn, phần cuối video, phân mảnh và hai cử chỉ cùng lớp liền nhau. Mô tả smoothing, merging, minimum duration là tùy chọn; RAW là baseline chính. Đối chiếu Fig. 3.
 
@@ -428,6 +540,10 @@ $$
 
 Subsequent heuristic segment-level operations may (i) iteratively merge same-class foreground segments separated by short intervening intervals of at most $\tau_{\mathrm{gap}}$ frames (regardless of the intervening label), and (ii) suppress foreground segments shorter than $\tau_{\mathrm{min}}$ frames by reassigning them to No Gesture, or—when neighbor filling is enabled—to the shared foreground class if both immediately adjacent segments carry the same non-background label and each lasts at least $\tau_{\mathrm{min}}$ frames. Raw predictions without refinement serve as the primary baseline; these conventional heuristics are not claimed as novel contributions.
 
+**Hình hiện có / đã chỉnh sửa:**
+
+Fig. 3(b,c) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã minh họa raw segment extraction và optional refinement.
+
 **Hình minh họa dự kiến thiết kế:**
 
 Vẽ timeline theo các bước probability heatmap → raw labels → điểm đổi nhãn → gesture segments; bổ sung ví dụ trước/sau optional smoothing, merge gap và loại segment ngắn. Dùng dải màu nhất quán cho Gesture/No Gesture, phân biệt ground truth và prediction nếu lấy mẫu từ log. Tích hợp vào Fig. 3(b,c).
@@ -437,6 +553,8 @@ Vẽ timeline theo các bước probability heatmap → raw labels → điểm �
 #### 4. Scope and Computational Considerations
 
 ##### Q12. Độ phức tạp tính toán của toàn bộ framework là bao nhiêu?
+
+**Hướng trình bày:**
 
 Tính số window K = 1 nếu N ≤ L, ngược lại K = 1 + ceil((N−L)/S). Phân tích tổng chi phí backbone K × F_clip, aggregation O(KLC), argmax O(NC) và segment extraction O(N). Phân biệt chi phí lý thuyết, số tham số, FLOPs và latency thực tế.
 
@@ -454,6 +572,8 @@ Dự kiến vẽ sơ đồ phân rã chi phí theo decode, preprocessing, clip i
 
 ##### Q13. Phương pháp hiện tại là offline hay online?
 
+**Hướng trình bày:**
+
 Giải thích dự đoán của một frame có thể phụ thuộc vào các frame phía sau do tổng hợp window. Xác định giao thức hiện tại là offline; bidirectional scan trong clip đã quan sát không tự nó loại trừ online inference. Causal buffer và adaptive inference chỉ là hướng phát triển nếu chưa triển khai.
 
 **Nội dung đã viết trong bài báo:**
@@ -468,7 +588,7 @@ Vẽ timeline tại thời điểm t, đánh dấu các window offline có frame
 
 **Tiến độ:** Có bản thảo, cần hoàn thiện.
 
-### 3. Tổng hợp công thức và kế hoạch hình minh họa
+### 5. Tổng hợp công thức và kế hoạch hình minh họa
 
 - Fig. 1: Tổng quan framework, fine-tuning, shared checkpoint và hai giao thức đánh giá.
 - Fig. 2: Kiến trúc VideoMamba-Tiny, patch/token embedding, selective state space modeling và phân loại cử chỉ.
@@ -476,7 +596,7 @@ Vẽ timeline tại thời điểm t, đánh dấu các window offline có frame
 
 Em đã lưu thêm các dẫn xuất toán học và ý tưởng hình minh họa cho Q1–Q5 trong comment của file LaTeX, gồm dẫn xuất ZOH, LTI recurrence/convolution, selective gating, parallel scan, so sánh model scale và cơ sở thiết kế framework. Các nội dung này sẽ được chọn lọc để bổ sung vào bản thảo sau khi đối chiếu tài liệu tham khảo.
 
-Đã cập nhật bản thảo cho 5/13 câu hỏi (Q1–Q5). Q6–Q13 đã có nội dung nền trong Proposed Method nhưng chưa được hoàn thiện theo từng câu hỏi. Các hình dự kiến ở trên sẽ được chọn lọc và ghép thành các panel của Fig. 1–3 hoặc chuyển sang Experiments nếu là biểu đồ benchmark; không nhất thiết tạo 13 figure riêng. Chưa thiết kế thêm figure mới trong đợt cập nhật báo cáo này.
+Đã cập nhật bản thảo cho 5/13 câu hỏi (Q1–Q5). Q6–Q13 đã có nội dung nền trong Proposed Method nhưng chưa được hoàn thiện theo từng câu hỏi. Các hình dự kiến ở trên sẽ được chọn lọc và ghép thành các panel của Fig. 1–3 hoặc chuyển sang Experiments nếu là biểu đồ benchmark; không nhất thiết tạo 13 figure riêng. Fig. 2 và Fig. 3 đã được chỉnh sửa và xuất lại PDF; các ý tưởng hình mở rộng vẫn ở giai đoạn dự kiến.
 
 **Bản thảo:** [main.tex](../IEEE_Access/main.tex)  
 **Các sơ đồ:** [Figures](../IEEE_Access/Figures)  
@@ -487,12 +607,13 @@ Em đã lưu thêm các dẫn xuất toán học và ý tưởng hình minh họ
 - Tiếp tục hoàn thiện nội dung Q6–Q13, kiểm tra công thức và thống nhất ký hiệu với mã nguồn.
 - Tìm tài liệu tham khảo để minh chứng cho từng luận điểm, đặc biệt là các mục TODO REF-Q1 đến REF-Q5 trong LaTeX.
 - Xác minh phiên bản selective scan sử dụng trong môi trường huấn luyện.
-- Chọn lọc và chỉnh sửa hình minh họa, đối chiếu với kiến trúc và quy trình thực nghiệm.
-- Hoàn thiện Proposed Method, biên dịch lại PDF và kiểm tra bố cục công thức, figure, citation.
+- Đối chiếu Fig. 2–3 đã sửa với mã nguồn; chọn lọc hình minh họa còn thiếu và xuất lại keyframe bị lỗi.
+- Hoàn thiện Proposed Method, kiểm tra bản PDF đã cập nhật và biên dịch lại sau các chỉnh sửa tiếp theo.
 - Sau khi hoàn thiện Proposed Method, viết chi tiết Experiments and Results; đánh giá độ chính xác, khả năng xác định ranh giới và hiệu quả tính toán dựa trên kết quả thực nghiệm.
 
 ## C. Khó khăn
 
+- Kết quả EgoEvGesture trên tập test còn chênh lệch giữa các subject; cần phân tích nguyên nhân nhầm lớp, confidence và khác biệt dữ liệu.
 - Chưa có đầy đủ tài liệu tham khảo để đối chiếu và minh chứng cho từng luận điểm về lựa chọn kiến trúc, cơ chế SSM và thiết kế nhận dạng liên tục.
 - Cần thống nhất ký hiệu và công thức toán học với implementation thực tế, đặc biệt là sự khác biệt giữa rời rạc hóa ZOH lý thuyết và selective scan trong mã nguồn.
 - Cần chọn lọc lượng nội dung toán học và hình minh họa phù hợp với phạm vi Proposed Method, tránh trình bày quá dài phần kiến trúc kế thừa.
