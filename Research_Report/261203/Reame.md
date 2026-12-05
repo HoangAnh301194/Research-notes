@@ -1,6 +1,10 @@
 # Báo cáo nghiên cứu ngày 03/12/2026
 
-## A. Công việc đã làm
+## A. Công việc đã làm 
+- Chạy test checkpoint Egoev dataset 
+- Xuất keyframe 
+- Chỉnh sửa lại các sơ đồ 
+- Viết lại nội dung Proposed method 
 
 ### 1. Test checkpoint EgoEvGesture
 
@@ -45,7 +49,7 @@ Em đã xuất 184 keyframe theo manifest, gồm 76 mẫu dự đoán đúng và
 
 ### 3. Chỉnh sửa các figure của bài báo
 
-Em đã chỉnh sửa sơ đồ Fig. 2 và Fig. 3 theo góp ý, lưu bản Draw.io và xuất lại PDF. Các thay đổi được lưu trong [commit bab8b8f](https://github.com/HoangAnh301194/Research-notes/commit/bab8b8fb4b82bfa0028375c0032dd1cd3d566606). Fig. 1 đã có từ trước, không thay đổi trong commit này.
+Phạm vi chỉnh sửa theo yêu cầu của thầy gồm Fig. 1 và Fig. 2. Dưới đây là nội dung hai sơ đồ hiện có trong bài báo.
 
 #### a. Fig. 1 - Overall Framework
 
@@ -58,12 +62,6 @@ Sơ đồ hiện có gồm fine-tuning, isolated recognition và continuous reco
 Bản đã sửa gồm hai panel: clip-to-class computation và spatial-first bidirectional spatio-temporal scan/B-Mamba block. Sơ đồ thể hiện 16 RGB frames, patch embedding, 3137 tokens, 24 encoder layers, CLS và classifier; panel (b) mô tả thứ tự token theo frame, forward/backward scan, flip, Conv1D + SiLU, SSM, gating, fusion và residual. Liên quan Q5–Q6. Cần đối chiếu chi tiết kiến trúc với implementation trước khi chốt nội dung.
 
 [Fig2.pdf đã sửa](../IEEE_Access/Figures/Fig2.pdf) · [Fig2.drawio](../IEEE_Access/Figures/Fig2.drawio)
-
-#### c. Fig. 3 - Temporal Sampling and Aggregation
-
-Bản đã sửa cập nhật cách trình bày ký hiệu xác suất và công thức tổng hợp, thể hiện ba panel: overlapping windows/fixed-stride sampling, window-to-frame probability aggregation/segment extraction và optional refinement. Có ví dụ IPN-Hand và CTPGesture v1, overlap 75%, ví dụ tổng hợp xác suất tại frame t=40 và các bước smoothing, gap linking, loại segment ngắn. Giá trị xác suất trong hình là ví dụ minh họa, không phải số liệu test. Liên quan Q7–Q11.
-
-[Fig3.pdf đã sửa](../IEEE_Access/Figures/Fig3.pdf) · [Fig3.drawio](../IEEE_Access/Figures/Fig3.drawio)
 
 Bản thiết kế tổng hợp: [VideoMamba_Technical_Diagrams_v3.drawio](../IEEE_Access/Figures/VideoMamba_Technical_Diagrams_v3.drawio). Bản PDF bài báo đã được cập nhật trong [commit 99d4855](https://github.com/HoangAnh301194/Research-notes/commit/99d4855f4e845c4616f21766b649f6a4f5d1b446): [main.pdf](../IEEE_Access/main.pdf).
 
@@ -152,13 +150,13 @@ The modular design separates clip-level classification from temporal localizatio
 
 The aggregation and segmentation stages introduce no additional learnable parameters. This design provides a controlled setting for investigating the trade-off between gesture classification performance, temporal localization accuracy, and computational efficiency without introducing a separate trainable segmentation network. However, since each window produces a single class probability vector, temporal localization depends on the quality of the clip-level predictions and the temporal inference configuration, particularly for windows spanning gesture boundaries or containing multiple gesture categories. The inference procedure and its computational considerations are detailed in Sections `\ref{sec:continuous}` and `\ref{sec:scope}`, respectively.
 
-**Hình hiện có / đã chỉnh sửa:**
+**Hình hiện có:**
 
-Fig. 1 và Fig. 3 hiện có: [Fig. 1](../IEEE_Access/Figures/Fig1.pdf), [Fig. 3 đã sửa](../IEEE_Access/Figures/Fig3.pdf).
+Fig. 1: [PDF](../IEEE_Access/Figures/Fig1.pdf).
 
 **Hình minh họa dự kiến thiết kế:**
 
-Thiết kế sơ đồ đối chiếu mạng temporal segmentation có khối học được riêng với pipeline clip classifier + aggregation không thêm tham số. Đánh dấu khối có/không có tham số học được; minh họa 16, 32, 64 frame được lấy mẫu thành cùng 16 frame. Tích hợp phần tổng quan vào Fig. 1 và phần lấy mẫu vào Fig. 3 để tránh trùng hình.
+Thiết kế sơ đồ đối chiếu mạng temporal segmentation có khối học được riêng với pipeline clip classifier + aggregation không thêm tham số. Đánh dấu khối có/không có tham số học được; minh họa 16, 32, 64 frame được lấy mẫu thành cùng 16 frame. Tích hợp phần tổng quan vào Fig. 1; phần lấy mẫu được minh họa trong Fig. 3 hiện có.
 
 **Tiến độ:** Đã viết.
 
@@ -412,13 +410,13 @@ $$
 
 whereas the final tail-aligned window may overlap more strongly with its predecessor.
 
-**Hình hiện có / đã chỉnh sửa:**
+**Hình hiện có:**
 
-Fig. 3(a) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã minh họa cửa sổ chồng lấn, L/S và overlap 75%.
+Fig. 3(a) hiện có: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã minh họa cửa sổ chồng lấn, L/S và overlap 75%.
 
 **Hình minh họa dự kiến thiết kế:**
 
-Vẽ timeline video có Gesture/No Gesture và các window chồng lấn, ghi rõ L và S; đối chiếu non-overlapping với overlapping windows khi ranh giới cử chỉ nằm giữa hai window. Minh họa trường hợp cửa sổ cuối được căn theo N−L để phủ hết video. Tích hợp vào Fig. 3(a).
+Vẽ timeline video có Gesture/No Gesture và các window chồng lấn, ghi rõ L và S; đối chiếu non-overlapping với overlapping windows khi ranh giới cử chỉ nằm giữa hai window. Minh họa trường hợp cửa sổ cuối được căn theo N−L để phủ hết video. Có thể dùng làm minh họa bổ sung khi giải thích phương pháp; Fig. 3(a) hiện có được giữ nguyên.
 
 **Tiến độ:** Có bản thảo, cần bổ sung lập luận.
 
@@ -441,13 +439,13 @@ $$
 
 Index clipping handles short videos. Unlike $S$, which controls the spacing of window predictions, $q$ controls the spacing of sampled frames within a window. Thus, the temporal coverage is decoupled from the backbone input size. The current configurations are shown in Table `\ref{tab:windows}`.
 
-**Hình hiện có / đã chỉnh sửa:**
+**Hình hiện có:**
 
-Fig. 3(a) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã có sampling offsets q=4 và q=2; hình riêng về video ngắn chưa thiết kế.
+Fig. 3(a) hiện có: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã có sampling offsets q=4 và q=2; hình riêng về video ngắn chưa thiết kế.
 
 **Hình minh họa dự kiến thiết kế:**
 
-Vẽ hai dải window 64 và 32 frame, tô màu 16 frame được chọn tương ứng q=4 và q=2; chú thích S là bước dịch giữa các window, q là bước lấy mẫu bên trong window. Minh họa cùng một tensor đầu vào backbone và trường hợp lặp frame cuối ở video ngắn. Ghép vào Fig. 3(a).
+Vẽ hai dải window 64 và 32 frame, tô màu 16 frame được chọn tương ứng q=4 và q=2; chú thích S là bước dịch giữa các window, q là bước lấy mẫu bên trong window. Minh họa cùng một tensor đầu vào backbone và trường hợp lặp frame cuối ở video ngắn. Dùng để giải thích thêm nếu cần; giữ nguyên Fig. 3(a).
 
 **Tiến độ:** Có bản thảo, cần hoàn thiện.
 
@@ -472,13 +470,13 @@ $$
 
 In implementation, each vector $\mathbf p_k$ is accumulated directly across $[s_k,e_k]$ and divided by the per-frame coverage count; any uncovered frame ($\mathcal K(t)=\emptyset$) defaults to unit probability for No Gesture ($c=0$).
 
-**Hình hiện có / đã chỉnh sửa:**
+**Hình hiện có:**
 
-Fig. 3(b) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã có ví dụ xác suất tại t=40; đối chiếu majority voting vẫn là kế hoạch.
+Fig. 3(b) hiện có: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã có ví dụ xác suất tại t=40; đối chiếu majority voting vẫn là kế hoạch.
 
 **Hình minh họa dự kiến thiết kế:**
 
-Vẽ timeline các window kèm vector xác suất, ma trận window-to-frame coverage và heatmap xác suất sau tổng hợp. Thêm ví dụ nhỏ hai hoặc ba lớp, minh họa trường hợp majority voting và probability averaging cho kết quả khác nhau. Dùng số liệu giả lập có chú thích hoặc trích log thật sau khi kiểm tra. Ghép vào Fig. 3(b).
+Vẽ timeline các window kèm vector xác suất, ma trận window-to-frame coverage và heatmap xác suất sau tổng hợp. Thêm ví dụ nhỏ hai hoặc ba lớp, minh họa trường hợp majority voting và probability averaging cho kết quả khác nhau. Dùng số liệu giả lập có chú thích hoặc trích log thật sau khi kiểm tra. Dùng làm ví dụ giải thích bổ sung nếu cần; giữ nguyên Fig. 3(b).
 
 **Tiến độ:** Có công thức, cần bổ sung lập luận.
 
@@ -494,7 +492,7 @@ Giải thích trung bình đều là baseline đơn giản, không thêm tham s�
 
 All covering windows receive equal weight without a learned temporal attention mechanism.
 
-**Hình hiện có / đã chỉnh sửa:**
+**Hình hiện có:**
 
 Fig. 3(b) đã có uniform mean: [PDF](../IEEE_Access/Figures/Fig3.pdf). Gaussian weighting chưa được xác nhận triển khai.
 
@@ -540,13 +538,13 @@ $$
 
 Subsequent heuristic segment-level operations may (i) iteratively merge same-class foreground segments separated by short intervening intervals of at most $\tau_{\mathrm{gap}}$ frames (regardless of the intervening label), and (ii) suppress foreground segments shorter than $\tau_{\mathrm{min}}$ frames by reassigning them to No Gesture, or—when neighbor filling is enabled—to the shared foreground class if both immediately adjacent segments carry the same non-background label and each lasts at least $\tau_{\mathrm{min}}$ frames. Raw predictions without refinement serve as the primary baseline; these conventional heuristics are not claimed as novel contributions.
 
-**Hình hiện có / đã chỉnh sửa:**
+**Hình hiện có:**
 
-Fig. 3(b,c) đã chỉnh sửa: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã minh họa raw segment extraction và optional refinement.
+Fig. 3(b,c) hiện có: [PDF](../IEEE_Access/Figures/Fig3.pdf). Đã minh họa raw segment extraction và optional refinement.
 
 **Hình minh họa dự kiến thiết kế:**
 
-Vẽ timeline theo các bước probability heatmap → raw labels → điểm đổi nhãn → gesture segments; bổ sung ví dụ trước/sau optional smoothing, merge gap và loại segment ngắn. Dùng dải màu nhất quán cho Gesture/No Gesture, phân biệt ground truth và prediction nếu lấy mẫu từ log. Tích hợp vào Fig. 3(b,c).
+Vẽ timeline theo các bước probability heatmap → raw labels → điểm đổi nhãn → gesture segments; bổ sung ví dụ trước/sau optional smoothing, merge gap và loại segment ngắn. Dùng dải màu nhất quán cho Gesture/No Gesture, phân biệt ground truth và prediction nếu lấy mẫu từ log. Dùng làm minh họa bổ sung nếu cần; giữ nguyên Fig. 3(b,c).
 
 **Tiến độ:** Có bản thảo, cần hoàn thiện.
 
@@ -596,7 +594,7 @@ Vẽ timeline tại thời điểm t, đánh dấu các window offline có frame
 
 Em đã lưu thêm các dẫn xuất toán học và ý tưởng hình minh họa cho Q1–Q5 trong comment của file LaTeX, gồm dẫn xuất ZOH, LTI recurrence/convolution, selective gating, parallel scan, so sánh model scale và cơ sở thiết kế framework. Các nội dung này sẽ được chọn lọc để bổ sung vào bản thảo sau khi đối chiếu tài liệu tham khảo.
 
-Đã cập nhật bản thảo cho 5/13 câu hỏi (Q1–Q5). Q6–Q13 đã có nội dung nền trong Proposed Method nhưng chưa được hoàn thiện theo từng câu hỏi. Các hình dự kiến ở trên sẽ được chọn lọc và ghép thành các panel của Fig. 1–3 hoặc chuyển sang Experiments nếu là biểu đồ benchmark; không nhất thiết tạo 13 figure riêng. Fig. 2 và Fig. 3 đã được chỉnh sửa và xuất lại PDF; các ý tưởng hình mở rộng vẫn ở giai đoạn dự kiến.
+Đã cập nhật bản thảo cho 5/13 câu hỏi (Q1–Q5). Q6–Q13 đã có nội dung nền trong Proposed Method nhưng chưa được hoàn thiện theo từng câu hỏi. Các hình dự kiến ở trên sẽ được chọn lọc và ghép thành các panel của Fig. 1–3 hoặc chuyển sang Experiments nếu là biểu đồ benchmark; không nhất thiết tạo 13 figure riêng. Phạm vi chỉnh sửa figure theo góp ý là Fig. 1 và Fig. 2; Fig. 3 là sơ đồ hiện có. Các ý tưởng hình mở rộng vẫn ở giai đoạn dự kiến.
 
 **Bản thảo:** [main.tex](../IEEE_Access/main.tex)  
 **Các sơ đồ:** [Figures](../IEEE_Access/Figures)  
@@ -607,7 +605,7 @@ Em đã lưu thêm các dẫn xuất toán học và ý tưởng hình minh họ
 - Tiếp tục hoàn thiện nội dung Q6–Q13, kiểm tra công thức và thống nhất ký hiệu với mã nguồn.
 - Tìm tài liệu tham khảo để minh chứng cho từng luận điểm, đặc biệt là các mục TODO REF-Q1 đến REF-Q5 trong LaTeX.
 - Xác minh phiên bản selective scan sử dụng trong môi trường huấn luyện.
-- Đối chiếu Fig. 2–3 đã sửa với mã nguồn; chọn lọc hình minh họa còn thiếu và xuất lại keyframe bị lỗi.
+- Rà soát Fig. 1 và Fig. 2 theo góp ý, đối chiếu kiến trúc với mã nguồn và xuất lại keyframe bị lỗi.
 - Hoàn thiện Proposed Method, kiểm tra bản PDF đã cập nhật và biên dịch lại sau các chỉnh sửa tiếp theo.
 - Sau khi hoàn thiện Proposed Method, viết chi tiết Experiments and Results; đánh giá độ chính xác, khả năng xác định ranh giới và hiệu quả tính toán dựa trên kết quả thực nghiệm.
 
