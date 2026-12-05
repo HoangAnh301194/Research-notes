@@ -13,7 +13,7 @@
 
 Hiện tại em đang viết Section III - Proposed Method theo định dạng IEEE Access. Hướng nghiên cứu là đánh giá khả năng sử dụng VideoMamba-Tiny cho nhận dạng cử chỉ tay liên tục với mô hình có quy mô tham số nhỏ. Em sử dụng chung một checkpoint đã fine-tune trên từng dataset cho hai giao thức Isolated Recognition và Continuous Recognition, không huấn luyện thêm mạng phân đoạn thời gian. Phần VideoMamba là kiến trúc kế thừa; trọng tâm bài báo là thiết kế quy trình nhận dạng liên tục và đánh giá thực nghiệm.
 
-Để làm rõ cơ sở lựa chọn phương pháp, em đặt ra 13 câu hỏi. Với mỗi câu hỏi, em trình bày hướng trả lời, nội dung đã có hoặc mới bổ sung trong main.tex và hình minh họa dự kiến thiết kế. Phần cập nhật Q1–Q5 được đối chiếu với bản trước khi rà soát (commit d7a0b89); Q6–Q13 chưa được rà soát chi tiết theo từng câu hỏi.
+Để làm rõ cơ sở lựa chọn phương pháp, em đặt ra 13 câu hỏi. Với mỗi câu hỏi, em trình bày hướng trả lời, nội dung đã có hoặc mới bổ sung trong main.tex và hình minh họa dự kiến thiết kế. Phần cập nhật Q1–Q5 được đối chiếu với bản trước khi rà soát (commit d7a0b89); Q6–Q13 chưa được rà soát chi tiết theo từng câu hỏi. Các đoạn tiếng Anh bên dưới được trích trực tiếp từ main.tex ở phiên bản sau Q5, giữ nguyên nội dung câu chữ và công thức; chỉ chuyển cú pháp trình bày công thức sang Markdown, giữ các khóa citation và tham chiếu LaTeX để đối chiếu. Các comment Research Notes không được tính là nội dung đã viết trong bản thảo chính.
 
 #### 1. Problem Formulation and Overall Framework
 
@@ -23,7 +23,50 @@ Hiện tại em đang viết Section III - Proposed Method theo định dạng I
 
 **Nội dung đã viết trong bài báo:**
 
-Đổi tên mục A thành Problem Formulation and Overall Framework. Bổ sung định nghĩa toán học riêng cho Isolated Recognition: đoạn video V[s:e], phép tiền xử lý P_iso, tensor clip và vector xác suất p = fθ(X). Làm rõ đầu ra của Continuous Recognition là chuỗi nhãn theo frame và tập segment có chỉ số đầu, cuối, lớp dự đoán; bổ sung điều kiện cùng checkpoint trên mỗi dataset. Các công thức biểu diễn video và segment đã có từ bản trước, nay được giải thích rõ hơn.
+*Trích nguyên văn bản thảo tiếng Anh hiện tại (đã cập nhật theo câu hỏi).*
+
+Continuous hand gesture recognition requires both gesture classification and temporal localization in untrimmed video sequences. Unlike isolated gesture classification, in which annotated temporal boundaries are provided, continuous recognition must distinguish gesture instances from non-gesture intervals and determine their temporal extent.
+
+Let an untrimmed RGB video be represented as
+
+$$
+\mathcal V=\{I_t\}_{t=0}^{N-1},\qquad
+I_t\in\mathbb R^{3\times H_0\times W_0},
+$$
+
+where $N$ is the number of frames, $t$ is the zero-based frame index, and $H_0,W_0$ are the original spatial dimensions. Let $\mathcal C=\{0,\ldots,C-1\}$ denote the set of $C$ classes, with class zero representing No Gesture.
+
+In isolated gesture classification, the temporal boundaries of an annotated interval $[s,e]$, with $0\leq s\leq e<N$, are known. The corresponding subsequence is
+
+$$
+\mathcal V_{s:e}=\{I_t\}_{t=s}^{e}.
+$$
+
+A temporal sampling and preprocessing operator $\mathcal P_{\mathrm{iso}}$ converts this interval into a fixed-length input clip:
+
+$$
+\mathbf X=\mathcal P_{\mathrm{iso}}(\mathcal V_{s:e})
+\in\mathbb R^{3\times T\times H\times W},
+$$
+
+where $T$ is the number of sampled frames and $H,W$ are the preprocessed spatial dimensions. The classifier $f_\theta$, parameterized by $\theta$, produces a class probability vector $\mathbf p=f_\theta(\mathbf X)\in[0,1]^C$, with $\sum_{c\in\mathcal C}p_c=1$. The objective is to predict the category of the given interval; the classification rule is detailed in Section `\ref{sec:isolated}`.
+
+In continuous gesture recognition, the number, categories, and temporal boundaries of gesture instances are unknown at inference time. Given the complete video $\mathcal V$, the objective is to estimate the frame-level label sequence
+
+$$
+\hat{\mathbf y}=(\hat y_0,\ldots,\hat y_{N-1}),
+\quad \hat y_t\in\mathcal C,
+$$
+
+and the corresponding foreground segment set
+
+$$
+\hat{\mathcal G}=\{(\hat s_j,\hat e_j,\hat c_j)\}_{j=1}^{M},
+$$
+
+where $M$ is the number of predicted foreground segments, and $\hat s_j$, $\hat e_j$, and $\hat c_j\neq 0$ denote the inclusive start, inclusive end, and category of segment $j$, respectively.
+
+As illustrated in Fig. `\ref{fig:framework}`, the framework comprises clip-level fine-tuning and two evaluation protocols: isolated gesture classification and offline continuous gesture recognition. For each dataset, VideoMamba-Tiny is fine-tuned once, and the same resulting checkpoint is used for both protocols without training an additional temporal segmentation network. In continuous inference, overlapping temporal windows are extracted from the untrimmed video and sampled into fixed-length clips. The resulting class probabilities are projected onto the original timeline and averaged per frame, from which foreground gesture segments are extracted without requiring ground-truth boundaries at inference time.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -37,7 +80,11 @@ Tách phân loại và xác định ranh giới; tái sử dụng classifier, kh
 
 **Nội dung đã viết trong bài báo:**
 
-Bổ sung hai đoạn giải thích cơ sở modular framework: tách classification và localization, giữ kích thước đầu vào cố định, phân biệt L, T, S, không thêm tham số học được ở aggregation và segmentation. Nêu ảnh hưởng của stride đến số lần gọi mô hình và hạn chế khi window chứa nhiều lớp. Các biểu thức P_framework = P_classifier và F_video = K × F_clip đã được lưu trong Research Notes để chọn lọc đưa vào bản chính.
+*Trích nguyên văn bản thảo tiếng Anh hiện tại (đã cập nhật theo câu hỏi).*
+
+The modular design separates clip-level classification from temporal localization and retains the fixed input size of the backbone while allowing the temporal coverage of each observation window to vary. The window length $L$ determines the nominal observation span, temporal sampling maps each window to $T$ input frames, and the window stride $S$ controls the density of clip-level predictions. For a fixed input size, changing the temporal coverage does not increase the number of input tokens per model evaluation, whereas reducing the window stride generally increases the number of model evaluations.
+
+The aggregation and segmentation stages introduce no additional learnable parameters. This design provides a controlled setting for investigating the trade-off between gesture classification performance, temporal localization accuracy, and computational efficiency without introducing a separate trainable segmentation network. However, since each window produces a single class probability vector, temporal localization depends on the quality of the clip-level predictions and the temporal inference configuration, particularly for windows spanning gesture boundaries or containing multiple gesture categories. The inference procedure and its computational considerations are detailed in Sections `\ref{sec:continuous}` and `\ref{sec:scope}`, respectively.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -53,7 +100,11 @@ Phân tích phụ thuộc thời gian, hướng và thứ tự chuyển động,
 
 **Nội dung đã viết trong bài báo:**
 
-Đổi tên mục B thành Lightweight Video State Space Backbone. Bổ sung hai đoạn về phụ thuộc thời gian, hướng/thứ tự chuyển động, dư thừa video, cơ chế chọn lọc thông tin qua latent state và độ phức tạp tuyến tính của selective scan. Bổ sung citation Mamba và VideoMamba đã có trong bibliography; rút gọn đoạn complexity cũ. Research Notes có phép tính 3137 token, n² = 9.840.769 cặp score cho global attention và so sánh với O(n) khi cố định các chiều khác.
+*Trích nguyên văn bản thảo tiếng Anh hiện tại (đã cập nhật theo câu hỏi).*
+
+Dynamic hand gesture recognition requires modeling both spatial hand configurations and their temporal evolution, as gestures with similar visual appearances may differ in motion direction, ordering, and duration. Video sequences also contain substantial redundancy across adjacent frames, motivating a sequence modeling architecture capable of integrating informative spatio-temporal features while controlling computational complexity.
+
+Selective state space models (SSMs) provide an input-dependent mechanism for regulating information propagation through latent states `\cite{gu2024mamba}`. Unlike global self-attention, which explicitly models pairwise token interactions, selective scanning exhibits linear computational scaling with sequence length under fixed feature and state dimensions. These properties motivate the adoption of VideoMamba `\cite{li2024videomamba}` as the recognition backbone for investigating the accuracy–efficiency trade-off in continuous hand gesture recognition.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -67,7 +118,11 @@ Trình bày quy mô mô hình, 24 blocks, embedding dimension 192 và khoảng 7
 
 **Nội dung đã viết trong bài báo:**
 
-Bổ sung hai đoạn tạm thời giải thích lựa chọn Tiny: 24 bidirectional blocks, embedding dimension 192, khoảng 7M tham số và nhu cầu inference lặp lại trên nhiều window. Research Notes lưu cấu hình danh nghĩa Tiny/Small/Middle, công thức dung lượng trọng số P × b/8 và ví dụ chi phí phép chiếu d². Số tham số của các phiên bản lớn và checkpoint theo dataset cần đối chiếu lại trước khi công bố.
+*Trích nguyên văn bản thảo tiếng Anh hiện tại (đã cập nhật theo câu hỏi).*
+
+Among the available VideoMamba variants, the Tiny configuration is adopted to investigate continuous gesture recognition under a compact model parameter budget. VideoMamba-Tiny uses 24 bidirectional state space blocks with an embedding dimension of 192 and has approximately 7 million parameters `\cite{li2024videomamba}`. Relative to larger variants, the Tiny configuration reduces feature dimensionality while retaining the underlying bidirectional selective state space mechanism.
+
+The compact architecture is particularly relevant to the proposed clip-based framework, in which the backbone is repeatedly evaluated over overlapping temporal windows. This choice establishes a compact model configuration for investigating recognition performance and temporal localization under computational constraints, without presupposing an empirical advantage over other architectures.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -81,7 +136,59 @@ Trình bày mô hình trạng thái liên tục, rời rạc hóa Zero-Order Hol
 
 **Nội dung đã viết trong bài báo:**
 
-Thay phần SSM ngắn cũ bằng các phương trình trạng thái liên tục, định nghĩa chiều A/B/C/D, rời rạc hóa ZOH (hàm mũ ma trận và tích phân), sinh B_i/C_i/Delta_i từ feature đầu vào, Softplus và selective recurrence. Làm rõ A và D không phụ thuộc token, Delta không phải chu kỳ frame, và phân biệt input injection ZOH chính xác với dạng Delta_i B_i trong reference scan. Bổ sung nguyên lý associative parallel scan. Research Notes lưu đầy đủ dẫn xuất tích phân, LTI recurrence/convolution, scalar gating, content-dependent kernel, phép hợp thành affine, khai triển Taylor, tensor đa kênh và Mamba block. Chưa xác minh phiên bản kernel thực nghiệm.
+*Trích nguyên văn bản thảo tiếng Anh hiện tại (đã cập nhật theo câu hỏi).*
+
+State space models represent sequential dependencies through latent state evolution. For a scalar input and output and an $m$-dimensional latent state, a conventional continuous-time SSM is expressed as
+
+$$
+\begin{aligned}
+\dot{\mathbf h}(t)&=\mathbf A\mathbf h(t)+\mathbf Bx(t),\\
+o(t)&=\mathbf C\mathbf h(t)+Dx(t),
+\end{aligned}
+$$
+
+where $x(t)$, $\mathbf h(t)$, and $o(t)$ denote the input, latent state, and output, respectively. The matrices $\mathbf A\in\mathbb R^{m\times m}$, $\mathbf B\in\mathbb R^{m\times 1}$, and $\mathbf C\in\mathbb R^{1\times m}$ govern state evolution, input injection, and state readout, while $D$ represents direct feedthrough.
+
+Under the zero-order hold assumption, the continuous model can be discretized as
+
+$$
+\begin{aligned}
+\overline{\mathbf A}&=\exp(\Delta\mathbf A),\\
+\overline{\mathbf B}&=\int_0^\Delta
+\exp(\tau\mathbf A)\mathbf B\,d\tau,
+\end{aligned}
+$$
+
+where $\Delta>0$ is the discretization step. For invertible $\mathbf A$, the latter is equivalent to $\mathbf A^{-1}(\exp(\Delta\mathbf A)-\mathbf I)\mathbf B$. The integral formulation also applies to singular $\mathbf A$.
+
+Unlike conventional linear time-invariant SSMs, Mamba introduces input-dependent selection `\cite{gu2024mamba}`. Given the internal feature vector $\mathbf u_i$ at sequence position $i$, the selective parameters for an illustrative feature channel are
+
+$$
+\begin{aligned}
+\mathbf B_i&=f_B(\mathbf u_i),\\
+\mathbf C_i&=f_C(\mathbf u_i),\\
+\Delta_i&=\operatorname{softplus}
+\bigl(b_\Delta+f_\Delta(\mathbf u_i)\bigr),
+\end{aligned}
+$$
+
+where $f_B$, $f_C$, and $f_\Delta$ are learnable projections, $b_\Delta$ is a bias, and $\operatorname{softplus}(v)=\log(1+\exp(v))$. The state dynamics $\mathbf A$ and direct feedthrough $D$ are learned but input-independent. Here $\Delta_i$ denotes a latent discretization step, not the physical interval between video frames.
+
+The selective recurrence for a scalar channel input $x_i$ of $\mathbf u_i$ is
+
+$$
+\begin{aligned}
+\mathbf h_i&=\overline{\mathbf A}_i\mathbf h_{i-1}
++\overline{\mathbf B}_ix_i,
+\\
+o_i&=\mathbf C_i\mathbf h_i+Dx_i,
+\end{aligned}
+$$
+
+with $\overline{\mathbf A}_i=\exp(\Delta_i\mathbf A)$ and the theoretical zero-order hold injection $\overline{\mathbf B}_i=\int_0^{\Delta_i}\exp(\tau\mathbf A)\mathbf B_i\,d\tau$. The input-dependent parameters regulate state retention, input injection, and state readout, thereby adapting information propagation to the sequence content.
+
+The zero-order hold formulation describes the theoretical discretization. In the Mamba-1 reference selective scan, the input injection is computed using $\Delta_i\mathbf B_i$ in place of the exact integral, corresponding to a first-order approximation of the injection term, while the exponential state transition is retained.
+In practice, the recurrence operates over multiple internal feature channels, with channel-specific state dynamics and discretization steps. Since the resulting affine state updates can be composed associatively, a hardware-aware parallel scan can evaluate the sequence with linear computational work in its length for fixed feature and state dimensions.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -95,7 +202,79 @@ Trình bày 3D patch embedding, kích thước tensor (3 × 16 × 224 × 224), 3
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo hiện có mô tả tiền xử lý, Conv3D patch embedding, công thức số patch N_p = (T/P_t)(H/P_h)(W/P_w), 3136 patch token và CLS, positional embedding, hai hướng selective scan, phép cộng feature và RMSNorm cuối encoder; đã có công thức logits, softmax, cross-entropy. Đây là nội dung có trước đợt rà soát Q1–Q5; chưa hoàn thiện Q6. Cần đối chiếu thứ tự flatten token, cách cộng positional embedding, residual, gating, thứ tự fusion và tensor shape với code.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).*
+
+**Video Representation and Preprocessing**
+Gesture instances vary in duration and motion speed. During fine-tuning with frame sampling rate $r=2$ (nominal span $Tr$), annotated segments longer than $Tr$ frames are sampled from a random $Tr$-frame sub-window (or a centered $Tr$-frame sub-window during validation) into $T$ frames, whereas shorter segments are sampled across the available interval with boundary clamping; horizontal flipping is disabled to preserve directional left/right gesture semantics. During isolated evaluation, each labeled interval $[s,e]$ is uniformly sampled across its full extent at $T$ zero-based positions ($T>1$):
+
+$$
+u_i=\operatorname{round}\left(s+\frac{i(e-s)}{T-1}\right),
+\quad i=0,\ldots,T-1.
+$$
+
+At evaluation time, each selected frame is resized along its shorter side to $H$ while preserving aspect ratio, center-cropped to $H\times W$, scaled to $[0,1]$, and normalized per RGB channel:
+
+$$
+X'_{c,i,h,w}=\frac{X_{c,i,h,w}-\mu_c}{\sigma_c},
+$$
+
+using ImageNet mean $\boldsymbol\mu=(0.485,\allowbreak 0.456,\allowbreak 0.406)$ and standard deviation $\boldsymbol\sigma=(0.229,\allowbreak 0.224,\allowbreak 0.225)$. This yields the input clip tensor
+
+$$
+\mathbf X\in\mathbb R^{3\times T\times H\times W},
+$$
+
+with $T=16$ and $H=W=224$.
+
+**Spatio-Temporal Token Embedding**
+As shown in Fig. `\ref{fig:backbone}`, the adopted VideoMamba-Tiny architecture `\cite{li2024videomamba}` partitions each clip via 3D convolution into non-overlapping spatio-temporal patches of size $(P_t,P_h,P_w)$ and projects each patch into a $d$-dimensional embedding, producing
+
+$$
+N_p=\frac{T}{P_t}\frac{H}{P_h}\frac{W}{P_w}
+$$
+
+patch tokens. With $(P_t,P_h,P_w)=(1,16,16)$ and $d=192$, each clip yields $N_p=3136$ patch tokens ($14\times 14$ per frame across $16$ frames). Prepending a learnable classification token and adding factorized spatial and temporal positional embeddings forms the initial token sequence of length $3137$:
+
+$$
+\mathbf Z^{(0)}=\mathcal E(\mathbf X)\in\mathbb R^{(N_p+1)\times d}.
+$$
+
+To capture non-causal context within an observed clip, VideoMamba applies forward and backward selective scans in each encoder block. Denoting sequence reversal by $\mathcal R$, the directional branches are
+
+$$
+\mathbf Z_f=\mathrm{SSM}_f(\mathbf Z),\qquad
+\mathbf Z_b=\mathcal R\bigl(\mathrm{SSM}_b(\mathcal R(\mathbf Z))\bigr),
+$$
+
+whose outputs are summed before linear projection. VideoMamba-Tiny stacks 24 such bidirectional blocks followed by root-mean-square normalization (RMSNorm). For an input sequence of $(N_p+1)$ tokens, bidirectional scanning preserves linear sequence-length scaling under fixed feature and state dimensions. Actual end-to-end efficiency also depends on the inference configuration and implementation.
+
+**Gesture Classification**
+The normalized classification token $\mathbf h_{\mathrm{cls}}\in\mathbb R^d$ is linearly projected to class logits:
+
+$$
+\mathbf z=\mathbf W_{\mathrm{cls}}\mathbf h_{\mathrm{cls}}+\mathbf b_{\mathrm{cls}},
+$$
+
+and converted into class probabilities via softmax:
+
+$$
+p_c=\frac{\exp(z_c)}{\sum_{r=0}^{C-1}\exp(z_r)},
+\quad c\in\mathcal C.
+$$
+
+The predicted clip label is
+
+$$
+\hat c=\argmax_{c\in\mathcal C}p_c.
+$$
+
+Fine-tuning minimizes the standard cross-entropy loss over batch size $B$ without label smoothing or mixup:
+
+$$
+\mathcal L_{\mathrm{CE}}=-\frac{1}{B}\sum_{b=1}^{B}\sum_{c=0}^{C-1}y_{b,c}\log p_{b,c}.
+$$
+
+The resulting classifier $f_\theta$ is reused directly for continuous inference.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -111,7 +290,39 @@ Giải thích tác dụng của cửa sổ chồng lấn trong việc quan sát 
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo đã có định nghĩa L, S, tập vị trí bắt đầu regular window, tail-aligned window, giới hạn end index và tỷ lệ overlap ρ = 1 − S/L. Chưa bổ sung phần giải thích tại sao overlap hữu ích và đánh đổi với chi phí inference ở Q7.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).*
+
+**Overlapping Temporal Window Construction**
+Let $L$ denote window length and $S$ the stride ($1\leq S\leq L$). For $N>L$, the regular window starts are
+
+$$
+\mathcal S_{\mathrm{reg}}=\{kS:k=0,\ldots,\lfloor(N-L)/S\rfloor\},
+$$
+
+and the complete ordered start set is
+
+$$
+\mathcal S=
+\begin{cases}
+\{0\},&N\leq L,\\
+\mathcal S_{\mathrm{reg}}\cup\{N-L\},&N>L,
+\end{cases}
+$$
+
+with duplicates removed so that a tail-aligned window covers the end of the video. Each start $s_k\in\mathcal S$ defines a window
+
+$$
+e_k=\min(s_k+L-1,N-1),\qquad
+W_k=\{I_t\}_{t=s_k}^{e_k}.
+$$
+
+Consecutive regular windows have nominal overlap
+
+$$
+\rho=1-\frac{S}{L},
+$$
+
+whereas the final tail-aligned window may overlap more strongly with its predecessor.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -125,7 +336,16 @@ Phân biệt window length L, số frame đầu vào T, window stride S và samp
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo đã có công thức q = L/T, chỉ số frame được lấy mẫu min(s_k + i q, N−1), xử lý video ngắn và bảng cấu hình IPN-Hand/CTPGesture v1. Chưa bổ sung phân tích khoảng thời gian giữa các mẫu, độ phủ thực tế (T−1)q+1 frame và nguy cơ bỏ sót chuyển động nhanh.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).* Bảng cấu hình trong LaTeX không chép lại dưới dạng bảng để giữ định dạng báo cáo; thông số đã nêu ở phần hướng trả lời.
+
+**Fixed-Stride Temporal Sampling**
+Each window is sampled into $T$ frames. For the implemented settings, $L$ is divisible by $T$, giving $q=L/T$. The sampled clip is
+
+$$
+\mathbf X_k=\{I_{\min(s_k+iq,N-1)}\}_{i=0}^{T-1}.
+$$
+
+Index clipping handles short videos. Unlike $S$, which controls the spacing of window predictions, $q$ controls the spacing of sampled frames within a window. Thus, the temporal coverage is decoupled from the backbone input size. The current configurations are shown in Table `\ref{tab:windows}`.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -139,7 +359,18 @@ Chiếu vector xác suất của từng window về timeline, lấy trung bình 
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo đã có công thức tập window phủ frame K(t), trung bình xác suất theo lớp và cách cộng dồn chia cho coverage count. Chưa bổ sung lý do giữ vector xác suất thay vì bỏ thông tin qua hard argmax trước khi tổng hợp, chưa có ví dụ số đối chiếu majority voting.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).*
+
+**Window-to-Frame Probability Aggregation**
+For each window $k\in\{0,\ldots,K-1\}$ with $K=|\mathcal S|$, the trained classifier outputs a probability vector $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$. Let $\mathcal K(t)=\{k:s_k\leq t\leq e_k\}$ denote the set of windows covering frame $t$. Frame-level class probabilities are computed by uniform arithmetic averaging over all covering windows:
+
+$$
+\bar p_{t,c}=
+\frac{1}{|\mathcal K(t)|}\sum_{k\in\mathcal K(t)}p_{k,c},
+\quad c\in\mathcal C.
+$$
+
+In implementation, each vector $\mathbf p_k$ is accumulated directly across $[s_k,e_k]$ and divided by the per-frame coverage count; any uncovered frame ($\mathcal K(t)=\emptyset$) defaults to unit probability for No Gesture ($c=0$).
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -153,7 +384,9 @@ Giải thích trung bình đều là baseline đơn giản, không thêm tham s�
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo đã mô tả mọi window phủ một frame nhận trọng số bằng nhau và không dùng learned temporal attention. Chưa bổ sung phân tích giới hạn của uniform weighting tại biên window. Gaussian weighting và confidence weighting mới là phương án dự kiến khảo sát, chưa được xác nhận triển khai hoặc cho kết quả tốt hơn.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).*
+
+All covering windows receive equal weight without a learned temporal attention mechanism.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -167,7 +400,33 @@ Trình bày argmax, phát hiện điểm chuyển nhãn, gom các frame liên ti
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo đã có argmax theo frame, tập chỉ số chuyển nhãn, công thức gom các đoạn liên tiếp cùng lớp, loại No Gesture; đã mô tả moving average ba window, merging và minimum-duration suppression tùy chọn. RAW là baseline chính. Chưa rà soát đầy đủ các tình huống phân mảnh, cử chỉ cùng lớp liên tiếp và ảnh hưởng của hậu xử lý lên ranh giới.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).*
+
+**Temporal Gesture Segmentation**
+Each frame $t$ receives the raw label
+
+$$
+\hat y_t=\argmax_{c\in\mathcal C}\bar p_{t,c}.
+$$
+
+Collecting label transition indices
+
+$$
+\mathcal B=\{t:1\leq t<N,\ \hat y_t\neq\hat y_{t-1}\}
+$$
+
+and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations.
+
+**Optional Temporal Refinement**
+When enabled for post-processing ablation, a three-window moving average with edge replication is applied before frame-level aggregation:
+
+$$
+\tilde{\mathbf p}_k=
+\frac{\mathbf p_{\max(0,k-1)}+\mathbf p_k+
+\mathbf p_{\min(K-1,k+1)}}{3}.
+$$
+
+Subsequent heuristic segment-level operations may (i) iteratively merge same-class foreground segments separated by short intervening intervals of at most $\tau_{\mathrm{gap}}$ frames (regardless of the intervening label), and (ii) suppress foreground segments shorter than $\tau_{\mathrm{min}}$ frames by reassigning them to No Gesture, or—when neighbor filling is enabled—to the shared foreground class if both immediately adjacent segments carry the same non-background label and each lasts at least $\tau_{\mathrm{min}}$ frames. Raw predictions without refinement serve as the primary baseline; these conventional heuristics are not claimed as novel contributions.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -183,7 +442,9 @@ Tính số window K = 1 nếu N ≤ L, ngược lại K = 1 + ceil((N−L)/S). P
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo hiện giải thích K xấp xỉ N/S khi video dài, tác động của stride lên số lần inference, linear scaling của backbone theo token và các thành phần latency toàn hệ thống. Công thức K chính xác cho tail-aligned windows và các bước phân tích chi phí đã được đề cập trong Research Notes Q2; chưa đưa đầy đủ dẫn xuất vào phần Q12.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).*
+
+For long videos, the backbone processes approximately $N/S$ windows with fixed input size. A smaller stride increases temporal prediction density at the expense of additional model calls. Model-level computation and temporal inference frequency must therefore be evaluated jointly. End-to-end latency additionally includes acquisition, decoding, preprocessing, buffering, inference, and decision logic.
 
 **Hình minh họa dự kiến thiết kế:**
 
@@ -197,7 +458,9 @@ Giải thích dự đoán của một frame có thể phụ thuộc vào các fr
 
 **Nội dung đã viết trong bài báo:**
 
-Bản thảo đã khẳng định continuous inference là offline do dự đoán frame có thể sử dụng thông tin tương lai; đã phân biệt bidirectional modeling bên trong clip quan sát được với causal streaming và nêu chưa triển khai end-aligned online buffer. Chưa hoàn thiện lập luận về phạm vi sử dụng và độ trễ quan sát.
+*Trích nguyên văn nội dung nền tiếng Anh hiện có trong bản thảo (chưa hoàn thiện theo câu hỏi).*
+
+The aggregation in `\eqref{eq:aggregation}` assigns a window prediction to its complete temporal interval. Thus, the label at time $t$ can depend on frames after $t$. The present inference protocol is offline and must not be interpreted as causal streaming recognition. Bidirectional modeling within an already observed clip is compatible with an end-aligned online buffer, but that alternative is not implemented here.
 
 **Hình minh họa dự kiến thiết kế:**
 
