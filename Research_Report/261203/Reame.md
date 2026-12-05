@@ -78,6 +78,8 @@ Sơ đồ hiện có gồm fine-tuning, isolated recognition và continuous reco
 
 **[Xem bản PDF bài báo IEEE Access](../IEEE_Access/main.pdf)**
 
+**[Xem và chỉnh sửa bản thảo trên Overleaf](https://www.overleaf.com/project/6b142486ea16da35e3b56ef4/share#b0c4f6dad6d316598afa00c6a9bde6b9ddaec4d8187a4a5c)**
+
 Hiện tại qua quá trình trao đổi, phản biện với chat gpt , gemini , claude thì em có list ra một số các câu hỏi để khi viết sẽ trình bày rõ trong quá trình viết proposed method nhưu sau ạ : 
 
     - Q1. Bài toán nghiên cứu là gì? Isolated và Continuous Recognition khác nhau như thế nào?
