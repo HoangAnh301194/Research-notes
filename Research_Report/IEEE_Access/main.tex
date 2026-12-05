@@ -101,8 +101,12 @@ The aggregation and segmentation stages introduce no additional learnable parame
 \label{fig:framework}
 \end{figure*}
 
-\subsection{VideoMamba-Based Isolated Gesture Recognition}
+\subsection{Lightweight Video State Space Backbone}
 \label{sec:isolated}
+Dynamic hand gesture recognition requires modeling both spatial hand configurations and their temporal evolution, as gestures with similar visual appearances may differ in motion direction, ordering, and duration. Video sequences also contain substantial redundancy across adjacent frames, motivating a sequence modeling architecture capable of integrating informative spatio-temporal features while controlling computational complexity.
+
+Selective state space models (SSMs) provide an input-dependent mechanism for regulating information propagation through latent states \cite{gu2024mamba}. Unlike global self-attention, which explicitly models pairwise token interactions, selective scanning exhibits linear computational scaling with sequence length under fixed feature and state dimensions. These properties motivate the adoption of VideoMamba \cite{li2024videomamba} as the recognition backbone for investigating the accuracy--efficiency trade-off in continuous hand gesture recognition.
+
 \subsubsection{Video Representation and Preprocessing}
 Gesture instances vary in duration and motion speed. During fine-tuning with frame sampling rate $r=2$ (nominal span $Tr$), annotated segments longer than $Tr$ frames are sampled from a random $Tr$-frame sub-window (or a centered $Tr$-frame sub-window during validation) into $T$ frames, whereas shorter segments are sampled across the available interval with boundary clamping; horizontal flipping is disabled to preserve directional left/right gesture semantics. During isolated evaluation, each labeled interval $[s,e]$ is uniformly sampled across its full extent at $T$ zero-based positions ($T>1$):
 \begin{equation}
@@ -154,7 +158,7 @@ To capture non-causal context within an observed clip, VideoMamba applies forwar
 \mathbf Z_f=\mathrm{SSM}_f(\mathbf Z),\qquad
 \mathbf Z_b=\mathcal R\bigl(\mathrm{SSM}_b(\mathcal R(\mathbf Z))\bigr),
 \end{equation}
-whose outputs are summed before linear projection. VideoMamba-Tiny stacks 24 such bidirectional blocks followed by root-mean-square normalization (RMSNorm). At fixed feature and state dimensions, selective scanning scales linearly with token length $(N_p+1)$, whereas global pairwise self-attention scales quadratically; this motivates the lightweight backbone choice without independently establishing end-to-end system speed.
+whose outputs are summed before linear projection. VideoMamba-Tiny stacks 24 such bidirectional blocks followed by root-mean-square normalization (RMSNorm). For an input sequence of $(N_p+1)$ tokens, bidirectional scanning preserves linear sequence-length scaling under fixed feature and state dimensions. Actual end-to-end efficiency also depends on the inference configuration and implementation.
 
 \subsubsection{Gesture Classification}
 The normalized classification token $\mathbf h_{\mathrm{cls}}\in\mathbb R^d$ is linearly projected to class logits:
