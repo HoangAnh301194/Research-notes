@@ -256,15 +256,215 @@ patch tokens. With $(P_t,P_h,P_w)=(1,16,16)$ and $d=192$, each clip yields $N_p=
 \label{fig:backbone}
 \end{figure*}
 
+% ======================================================================
+% RESEARCH NOTES Q5 | working derivations, not compiled into manuscript
+% Reviewer question: how does selective state space modeling differ from
+% conventional LTI SSMs, and how does it model sequential dependencies?
+%
+% Q5.1 CONTINUOUS-TIME SSM (scalar input/output, m-dimensional state)
+% \dot{\mathbf h}(t)=\mathbf A\mathbf h(t)+\mathbf Bx(t)
+% o(t)=\mathbf C\mathbf h(t)+Dx(t)
+% h in R^m, A in R^{m x m}, B in R^{m x 1}, C in R^{1 x m}, D scalar.
+% A: state dynamics; B: input injection; C: readout; D: direct feedthrough.
+% Latent states are learned features, not physical position/velocity.
+% FIG-Q5.1: input -> B -> summation -> integrator -> h -> C -> output;
+% feedback from h before C through A into first summation; D bypass.
+%
+% Q5.2 ZERO-ORDER HOLD DERIVATION
+% Assume x(t)=x_i on [t_{i-1},t_i), Delta=t_i-t_{i-1}>0;
+% A,B constant within interval. h_i=h(t_i), h_{i-1}=h(t_{i-1}).
+% \dot h-Ah=Bx
+% e^{-At}\dot h-e^{-At}Ah=e^{-At}Bx
+% d(e^{-At}h)/dt=e^{-At}Bx
+% e^{-At_i}h_i-e^{-At_{i-1}}h_{i-1}
+%   =\int_{t_{i-1}}^{t_i}e^{-A\tau}Bx(\tau)d\tau.
+% Multiply by e^{At_i}; substitute s=t_i-\tau and constant x_i:
+% h_i=e^{A\Delta}h_{i-1}+
+%      (\int_0^\Delta e^{As}B\,ds)x_i.
+% \bar A=e^{\Delta A}; \bar B=\int_0^\Delta e^{As}B\,ds.
+% d(e^{As})/ds=Ae^{As}; if A invertible:
+% \bar B=A^{-1}(e^{\Delta A}-I)B
+%       =(\Delta A)^{-1}(e^{\Delta A}-I)\Delta B.
+% Integral form remains valid for singular A.
+% o_i=C h_i+D x_i (post-update state convention).
+% Delta is a latent discretization step, NOT physical video frame period,
+% sampling stride q, or window stride S.
+% FIG-Q5.2: continuous input and piecewise-constant ZOH staircase;
+% label sample intervals and state update convention.
+%
+% Q5.3 LTI RECURRENCE AND CONVOLUTION (h_0=0)
+% h_1=\bar B x_1
+% h_2=\bar A\bar B x_1+\bar B x_2
+% h_3=\bar A^2\bar B x_1+\bar A\bar B x_2+\bar B x_3
+% h_i=\sum_{j=1}^i\bar A^{i-j}\bar B x_j
+% o_i=\sum_{j=1}^i C\bar A^{i-j}\bar B x_j+D x_i
+% k_\ell=C\bar A^\ell\bar B, \ell=0,...,n-1
+% K=(C\bar B,C\bar A\bar B,...,C\bar A^{n-1}\bar B)
+% o=K*x+D x (causal convolution, zero initial state).
+% For h_0!=0 add C\bar A^i h_0 to output.
+% Fixed kernel depends on lag i-j; not directly on token content.
+% FIG-Q5.3: recurrent chain vs fixed causal convolution; equivalent LTI
+% representations under zero initial state.
+%
+% Q5.4 INPUT-DEPENDENT SELECTION
+% u_i is the internal feature vector at token i, not raw video pixels.
+% For a single feature channel x_i (one component of u_i):
+% B_i=f_B(u_i), C_i=f_C(u_i),
+% Delta_i=softplus(b_Delta+f_Delta(u_i))>0.
+% softplus(v)=ln(1+exp(v)); projections are learned.
+% A and D are learned but input-independent in the Mamba-1 formulation.
+% Abar_i=exp(Delta_i A); exact ZOH Bbar_i=int_0^{Delta_i} exp(sA)B_i ds.
+% h_i=Abar_i h_{i-1}+Bbar_i x_i; o_i=C_i h_i+D x_i.
+% B_i=write/input injection; C_i=read; Delta_i=retention/update;
+% A=state dynamics; D=direct feedthrough. These are functional analogies,
+% not evidence of specific hand/background selectivity or attention maps.
+% FIG-Q5.4: u_i fans out to learned projections B_i,C_i,Delta_i;
+% A,Delta_i,B_i form transition/injection; h_i and C_i form readout;
+% include x_i and D feedthrough explicitly.
+%
+% Q5.5 SCALAR MEMORY AND GATING (exact ZOH example, not full Mamba)
+% Let A=-a, a>0, B=1. Abar=e^{-a Delta},
+% Bbar=(1-e^{-a Delta})/a. Small Delta retains old state; large Delta
+% attenuates it. This interpretation assumes stable negative A.
+% Special case A=-1,B=1, Delta_i=softplus(v_i):
+% exp(-Delta_i)=1/(1+exp(v_i))=1-sigmoid(v_i).
+% g_i=sigmoid(v_i)=1/(1+exp(-v_i)).
+% h_i=(1-g_i)h_{i-1}+g_i x_i.
+% Corresponds to the theoretical gated recurrence in Mamba Theorem 1.
+% Do not identify this exact convex interpolation with the implemented
+% Delta_i B_i input approximation, or with the separate SiLU block gate.
+% Toy example h_prev=0.8,x=0.2 => h=0.8-0.6g; illustrative only.
+% FIG-Q5.5: analytic retention e^{-a Delta} and injection
+% (1-e^{-a Delta})/a vs Delta; optional weighted old/new-state schematic.
+%
+% Q5.6 CONTENT-DEPENDENT KERNEL (h_0=0)
+% h_1=Bbar_1 x_1
+% h_2=Abar_2 Bbar_1 x_1+Bbar_2 x_2
+% h_3=Abar_3 Abar_2 Bbar_1 x_1+Abar_3 Bbar_2 x_2+Bbar_3 x_3
+% h_i=\sum_{j=1}^i(Abar_i ... Abar_{j+1}) Bbar_j x_j.
+% Empty product (j=i) is identity; multiplication order matters.
+% o_i=\sum_{j=1}^i K_{i,j}x_j+D x_i,
+% K_{i,j}=C_i(Abar_i ... Abar_{j+1})Bbar_j.
+% Contrast with LTI K_{i,j}=C Abar^{i-j}Bbar.
+% Selective coefficients depend on input content, not only lag;
+% the overall input-output mapping is generally nonlinear. This is an
+% analytic expansion, not an explicit n-by-n matrix formed in inference.
+%
+% Q5.7 PARALLEL SELECTIVE SCAN
+% F_i=Abar_i, g_i=Bbar_i x_i; T_i(h)=F_i h+g_i.
+% T_2(T_1(h))=F_2 F_1 h+F_2 g_1+g_2.
+% (F_2,g_2) o (F_1,g_1)=(F_2 F_1,F_2 g_1+g_2).
+% For three transforms both groupings yield
+% (F_3 F_2 F_1, F_3 F_2 g_1+F_3 g_2+g_3).
+% Associativity enables parallel prefix scan with O(n) work and
+% ideal O(log n) parallel depth for fixed-size transforms using a
+% work-efficient scan. Mamba uses structured/diagonal state transitions;
+% state scan work O(n*d_inner*m), not full block FLOPs or latency.
+% Real hardware execution is chunked/kernel-dependent; avoid claiming
+% measured logarithmic runtime. Hardware-aware fusion/recomputation
+% reduces state materialization and memory traffic (verify original paper).
+% FIG-Q5.6: tree up-sweep and down-sweep producing every prefix, not
+% merely reduction to the last state; contrast with sequential recurrence.
+%
+% Q5.8 THEORY VS REFERENCE IMPLEMENTATION
+% Exact ZOH: Bbar=A^{-1}(exp(Delta A)-I)B.
+% Taylor expansion exp(Delta A)=I+Delta A+Delta^2 A^2/2!+...
+% Bbar=Delta B+Delta^2 A B/2!+Delta^3 A^2 B/3!+...
+% This expansion also follows by integrating the matrix exponential
+% series, including for singular A. First order Bbar~Delta B.
+% Mamba-1-style reference scan computes exp(Delta A) for retention and
+% Delta B u for input injection. Not full forward Euler; not exact ZOH
+% injection in general. Source expressions to recheck:
+% deltaA = torch.exp(torch.einsum('bdl,dn->bdln', delta, A))
+% deltaB_u = torch.einsum('bdl,bnl,bdl->bdln', delta, B, u)
+% x = deltaA[:, :, i] * x + deltaB_u[:, :, i]
+% TODO [IMPL-Q5]: pin exact VideoMamba fork, commit, mamba_ssm version,
+% fused CUDA kernel, forward/backward paths and notebook environment;
+% reference Python implementation alone does not prove training kernel.
+%
+% Q5.9 MULTICHANNEL IMPLEMENTATION (typical Mamba-1, omit batch axis)
+% n=sequence length; d_inner=internal feature width; m=state dimension.
+% U and Delta in R^{n x d_inner}; A in R^{d_inner x m};
+% B,C in R^{n x m} for the common ungrouped input-dependent case;
+% H_i in R^{d_inner x m}; D in R^{d_inner}; O in R^{n x d_inner}.
+% For position i, feature j and state component r:
+% h_{i,j,r}=exp(Delta_{i,j} A_{j,r})h_{i-1,j,r}
+%           +Delta_{i,j} B_{i,r} u_{i,j}.
+% o_{i,j}=sum_{r=1}^m C_{i,r} h_{i,j,r}+D_j u_{i,j}.
+% Common parameterization A=-exp(A_log), channel-wise Delta from
+% learned projection (often low rank) plus bias and softplus.
+% Verify exact d_inner, m, group layout and branch-specific parameters
+% in the adopted implementation before reporting numeric dimensions.
+%
+% Q5.10 MAMBA BLOCK (one direction, conceptual)
+% [U,G]=Linear_in(Z); U'=SiLU(DepthwiseConv1D(U));
+% Y_ssm=SelectiveSSM(U'); SiLU(v)=v sigmoid(v);
+% Y=Linear_out(Y_ssm elementwise_mul SiLU(G)).
+% The block SiLU gate is distinct from the theoretical scalar gate above.
+% FIG-Q5.7: two projection branches: Conv1D->SiLU->SSM and SiLU gate,
+% elementwise multiplication then output projection. Bidirectional
+% fusion, normalization, residual wrapper and token ordering are Q6.
+% Do not present this inherited block as our novel architecture.
+%
+% REFERENCES / ACTION ITEMS (source verification before final submission)
+% TODO [REF-Q5.1]: continuous state-space and ZOH control textbook.
+% TODO [REF-Q5.2]: Gu & Dao, Mamba, Sec. 2, Eqs. (1)--(4),
+% https://arxiv.org/abs/2312.00752
+% TODO [REF-Q5.3]: Mamba Sec. 3.2, Algorithms 1--2, parameter selection.
+% TODO [REF-Q5.4]: S4, Gu, Goel & Re, ICLR 2022,
+% https://arxiv.org/abs/2111.00396 ; LTI recurrence and convolution.
+% TODO [REF-Q5.5]: Mamba Theorem 1; exact ZOH scalar gating assumptions.
+% TODO [REF-Q5.6]: Mamba Sec. 3.3 and associative scan reference.
+% TODO [REF-Q5.7]: Mamba block and VideoMamba bidirectional extension;
+% verify exact section/figure numbers against published versions.
+% TODO [REF-Q5.8]: official VideoMamba source and pinned experiment
+% dependency; https://github.com/OpenGVLab/VideoMamba
+% candidate file: mamba/mamba_ssm/ops/selective_scan_interface.py
+% Confirm source path and exact revision before citing in manuscript.
+% TODO [FIG-Q5]: consolidate the seven figure concepts with existing Fig2;
+% no new Draw.io files created. Prefer selective-parameter generation
+% and actual bidirectional block over textbook-only derivation figures.
+% TODO [FINAL]: archive/remove these research notes before submission.
+% ======================================================================
 \subsubsection{Bidirectional Selective State Space Modeling}
-Selective state space models \cite{gu2024mamba} propagate sequence information through a hidden state using input-dependent parameters:
+State space models represent sequential dependencies through latent state evolution. For a scalar input and output and an $m$-dimensional latent state, a conventional continuous-time SSM is expressed as
+\begin{align}
+\dot{\mathbf h}(t)&=\mathbf A\mathbf h(t)+\mathbf Bx(t),\\
+o(t)&=\mathbf C\mathbf h(t)+Dx(t),
+\end{align}
+where $x(t)$, $\mathbf h(t)$, and $o(t)$ denote the input, latent state, and output, respectively. The matrices $\mathbf A\in\mathbb R^{m\times m}$, $\mathbf B\in\mathbb R^{m\times 1}$, and $\mathbf C\in\mathbb R^{1\times m}$ govern state evolution, input injection, and state readout, while $D$ represents direct feedthrough.
+
+Under the zero-order hold assumption, the continuous model can be discretized as
+\begin{align}
+\overline{\mathbf A}&=\exp(\Delta\mathbf A),\\
+\overline{\mathbf B}&=\int_0^\Delta
+\exp(\tau\mathbf A)\mathbf B\,d\tau,
+\end{align}
+where $\Delta>0$ is the discretization step. For invertible $\mathbf A$, the latter is equivalent to $\mathbf A^{-1}(\exp(\Delta\mathbf A)-\mathbf I)\mathbf B$. The integral formulation also applies to singular $\mathbf A$.
+
+Unlike conventional linear time-invariant SSMs, Mamba introduces input-dependent selection \cite{gu2024mamba}. Given the internal feature vector $\mathbf u_i$ at sequence position $i$, the selective parameters for an illustrative feature channel are
+\begin{align}
+\mathbf B_i&=f_B(\mathbf u_i),\\
+\mathbf C_i&=f_C(\mathbf u_i),\\
+\Delta_i&=\operatorname{softplus}
+\bigl(b_\Delta+f_\Delta(\mathbf u_i)\bigr),
+\end{align}
+where $f_B$, $f_C$, and $f_\Delta$ are learnable projections, $b_\Delta$ is a bias, and $\operatorname{softplus}(v)=\log(1+\exp(v))$. The state dynamics $\mathbf A$ and direct feedthrough $D$ are learned but input-independent. Here $\Delta_i$ denotes a latent discretization step, not the physical interval between video frames.
+
+The selective recurrence for a scalar channel input $x_i$ of $\mathbf u_i$ is
 \begin{align}
 \mathbf h_i&=\overline{\mathbf A}_i\mathbf h_{i-1}
-+\overline{\mathbf B}_i\mathbf x_i,\label{eq:ssm_state}\\
-\mathbf o_i&=\mathbf C_i\mathbf h_i+\mathbf D\mathbf x_i,
++\overline{\mathbf B}_ix_i,
+\label{eq:ssm_state}\\
+o_i&=\mathbf C_i\mathbf h_i+Dx_i,
 \label{eq:ssm_output}
 \end{align}
-where $\mathbf x_i$, $\mathbf h_i$, and $\mathbf o_i$ denote the token input, latent state, and output at position $i$, and $(\overline{\mathbf A}_i,\overline{\mathbf B}_i,\mathbf C_i)$ are conditioned on the input via a selective step size $\Delta_i$.
+with $\overline{\mathbf A}_i=\exp(\Delta_i\mathbf A)$ and the theoretical zero-order hold injection $\overline{\mathbf B}_i=\int_0^{\Delta_i}\exp(\tau\mathbf A)\mathbf B_i\,d\tau$. The input-dependent parameters regulate state retention, input injection, and state readout, thereby adapting information propagation to the sequence content.
+
+The zero-order hold formulation describes the theoretical discretization. In the Mamba-1 reference selective scan, the input injection is computed using $\Delta_i\mathbf B_i$ in place of the exact integral, corresponding to a first-order approximation of the injection term, while the exponential state transition is retained.
+% TODO [IMPL-Q5]: verify the exact dependency revision used in experiments
+% before attributing this reference implementation to our trained model.
+In practice, the recurrence operates over multiple internal feature channels, with channel-specific state dynamics and discretization steps. Since the resulting affine state updates can be composed associatively, a hardware-aware parallel scan can evaluate the sequence with linear computational work in its length for fixed feature and state dimensions.
 
 To capture non-causal context within an observed clip, VideoMamba applies forward and backward selective scans in each encoder block. Denoting sequence reversal by $\mathcal R$, the directional branches are
 \begin{equation}
