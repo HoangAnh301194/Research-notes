@@ -1,0 +1,96 @@
+\subsection{Problem Formulation and Overall Framework}
+\label{sec:framework}
+% ======================================================================
+% RESEARCH NOTES Q1--Q2 | working material, not part of compiled manuscript
+% Q1: Problem formulation / distinction between evaluation protocols.
+% Confirmed by author: one dataset-specific fine-tuned checkpoint is reused
+% for isolated and continuous evaluation; no extra segmentation network.
+% Common notation: V=(I_0,...,I_{N-1}), I_t in R^{3 x H_0 x W_0};
+% C classes, class 0 = No Gesture for the continuous RGB pipeline.
+% Isolated: V_{s:e} -> X=P_iso(V_{s:e}) -> p=f_{theta*}(X);
+% hat c=argmax_c p_c, with given inclusive bounds s,e.
+% Continuous: V -> {X_k} -> {p_k=f_{theta*}(X_k)} -> hat y -> hat G;
+% hat y=(hat y_0,...,hat y_{N-1});
+% hat G={(hat s_j,hat e_j,hat c_j)}_{j=1}^M, hat c_j != 0.
+% FIGURE IDEA Q1 (original schematic, not empirical): annotated clips ->
+% fine-tuning -> shared checkpoint -> two branches: known interval ->
+% class; untrimmed video -> temporal processing -> classes and boundaries.
+% Compare against Fig1; reuse existing figure where possible.
+% TODO [REF-Q1]: find primary papers defining isolated vs continuous
+% gesture recognition and temporal localization (e.g. IPN-Hand and
+% CTPGesture primary dataset papers); verify class/background conventions.
+% Dataset-specific evaluation inclusion/exclusion belongs in Experiments.
+%
+% Q2: Why modular clip-based inference rather than a learned segmentation net?
+% 1. Shared checkpoint isolates the effect of temporal inference design.
+% 2. Distinguish window length L, sampled frames T, and window stride S.
+%    For divisible L/T: q=L/T; sampled indices s_k+i*q, i=0,...,T-1,
+%    with clamping for short videos (see implementation and Section C).
+%    Examples: L=16/32/64, T=16 -> q=1/2/4; all use 3 x 16 x 224 x 224.
+%    Actual sample span is (T-1)*q+1 frames, not always the full L.
+% 3. Aggregation/segmentation add zero learnable parameters:
+%    P_framework=P_classifier (including classification head).
+%    This does NOT imply zero compute, memory, or tunable hyperparameters.
+% 4. Long video: K approximately N/S; exact K=1 if N<=L, otherwise
+%    1+ceil((N-L)/S), for the implemented tail-aligned window scheme.
+%    Backbone arithmetic cost F_video=K*F_clip; runtime not inferred.
+% Limit: one probability vector per window, including mixed-class windows;
+% no learned boundary detector. Offline, not causal streaming.
+% FIGURE IDEAS Q2 (original schematics): (a) dedicated learned temporal
+% segmentation vs clip classifier + parameter-free temporal processing;
+% (b) shared checkpoint branch; (c) 16/32/64-frame sampling strips with
+% exactly 16 selected positions; (d) full pipeline and learnable blocks.
+% TODO [REF-Q2]: find prior sliding-window temporal recognition and
+% aggregation approaches, representative temporal segmentation methods,
+% and evidence of coverage/stride trade-offs. Cite the precise claims;
+% do not present conventional operations as new or assume a speedup.
+% ======================================================================
+Continuous hand gesture recognition requires both gesture classification and temporal localization in untrimmed video sequences. Unlike isolated gesture classification, in which annotated temporal boundaries are provided, continuous recognition must distinguish gesture instances from non-gesture intervals and determine their temporal extent.
+
+Let an untrimmed RGB video be represented as
+\begin{equation}
+\mathcal V=\{I_t\}_{t=0}^{N-1},\qquad
+I_t\in\mathbb R^{3\times H_0\times W_0},
+\label{eq:video}
+\end{equation}
+where $N$ is the number of frames, $t$ is the zero-based frame index, and $H_0,W_0$ are the original spatial dimensions. Let $\mathcal C=\{0,\ldots,C-1\}$ denote the set of $C$ classes, with class zero representing No Gesture.
+
+In isolated gesture classification, the temporal boundaries of an annotated interval $[s,e]$, with $0\leq s\leq e<N$, are known. The corresponding subsequence is
+\begin{equation}
+\mathcal V_{s:e}=\{I_t\}_{t=s}^{e}.
+\label{eq:isolated_interval}
+\end{equation}
+A temporal sampling and preprocessing operator $\mathcal P_{\mathrm{iso}}$ converts this interval into a fixed-length input clip:
+\begin{equation}
+\mathbf X=\mathcal P_{\mathrm{iso}}(\mathcal V_{s:e})
+\in\mathbb R^{3\times T\times H\times W},
+\label{eq:isolated_clip}
+\end{equation}
+where $T$ is the number of sampled frames and $H,W$ are the preprocessed spatial dimensions. The classifier $f_\theta$, parameterized by $\theta$, produces a class probability vector $\mathbf p=f_\theta(\mathbf X)\in[0,1]^C$, with $\sum_{c\in\mathcal C}p_c=1$. The objective is to predict the category of the given interval; the classification rule is detailed in Section~\ref{sec:isolated}.
+
+In continuous gesture recognition, the number, categories, and temporal boundaries of gesture instances are unknown at inference time. Given the complete video $\mathcal V$, the objective is to estimate the frame-level label sequence
+\begin{equation}
+\hat{\mathbf y}=(\hat y_0,\ldots,\hat y_{N-1}),
+\quad \hat y_t\in\mathcal C,
+\label{eq:frame_sequence}
+\end{equation}
+and the corresponding foreground segment set
+\begin{equation}
+\hat{\mathcal G}=\{(\hat s_j,\hat e_j,\hat c_j)\}_{j=1}^{M},
+\label{eq:segments}
+\end{equation}
+where $M$ is the number of predicted foreground segments, and $\hat s_j$, $\hat e_j$, and $\hat c_j\neq 0$ denote the inclusive start, inclusive end, and category of segment $j$, respectively.
+
+As illustrated in Fig.~\ref{fig:framework}, the framework comprises clip-level fine-tuning and two evaluation protocols: isolated gesture classification and offline continuous gesture recognition. For each dataset, VideoMamba-Tiny is fine-tuned once, and the same resulting checkpoint is used for both protocols without training an additional temporal segmentation network. In continuous inference, overlapping temporal windows are extracted from the untrimmed video and sampled into fixed-length clips. The resulting class probabilities are projected onto the original timeline and averaged per frame, from which foreground gesture segments are extracted without requiring ground-truth boundaries at inference time.
+
+The modular design separates clip-level classification from temporal localization and retains the fixed input size of the backbone while allowing the temporal coverage of each observation window to vary. The window length $L$ determines the nominal observation span, temporal sampling maps each window to $T$ input frames, and the window stride $S$ controls the density of clip-level predictions. For a fixed input size, changing the temporal coverage does not increase the number of input tokens per model evaluation, whereas reducing the window stride generally increases the number of model evaluations.
+
+The aggregation and segmentation stages introduce no additional learnable parameters. This design provides a controlled setting for investigating the trade-off between gesture classification performance, temporal localization accuracy, and computational efficiency without introducing a separate trainable segmentation network. However, since each window produces a single class probability vector, temporal localization depends on the quality of the clip-level predictions and the temporal inference configuration, particularly for windows spanning gesture boundaries or containing multiple gesture categories. The inference procedure and its computational considerations are detailed in Sections~\ref{sec:continuous} and \ref{sec:scope}, respectively.
+
+\begin{figure*}[!t]
+\centering
+\methodfigure{Fig1}{Overall framework}
+\caption{Overall framework of the RGB-based gesture recognition method, comprising (a) clip-level fine-tuning, (b) isolated gesture classification, and (c) offline continuous gesture recognition.}
+\label{fig:framework}
+\end{figure*}
+

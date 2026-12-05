@@ -1,0 +1,11 @@
+\subsection{Scope and Computational Considerations}
+\label{sec:scope}
+The aggregation in \eqref{eq:aggregation} assigns a window prediction to its complete temporal interval. Thus, the label at time $t$ can depend on frames after $t$. The present inference protocol is offline and must not be interpreted as causal streaming recognition. Bidirectional modeling within an already observed clip is compatible with an end-aligned online buffer, but that alternative is not implemented here.
+
+For long videos, the backbone processes approximately $N/S$ windows with fixed input size. A smaller stride increases temporal prediction density at the expense of additional model calls. Model-level computation and temporal inference frequency must therefore be evaluated jointly. End-to-end latency additionally includes acquisition, decoding, preprocessing, buffering, inference, and decision logic.
+
+% FUTURE METHOD (not implemented): Adaptive Causal Inference.
+% Candidate components: causal buffer, uncertainty estimation, adaptive stride,
+% reliability-aware temporal fusion and selective decision.
+% Include Fig4 only after implementation and validation.
+
