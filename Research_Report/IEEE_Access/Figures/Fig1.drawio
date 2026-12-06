@@ -132,7 +132,7 @@
                 <mxCell id="60" value="" style="whiteSpace=wrap;html=1;fillColor=#F6F4FB;strokeColor=none;strokeWidth=2;rounded=1;arcSize=9;" parent="1" vertex="1">
                     <mxGeometry x="22" y="480" width="1196" height="260" as="geometry"/>
                 </mxCell>
-                <mxCell id="61" value="(c) Run flow 2: Continuous gesture recognition (offline)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=19;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                <mxCell id="61" value="(c) Run flow 2: Continuous gesture recognition" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=19;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
                     <mxGeometry x="36" y="486" width="700" height="30" as="geometry"/>
                 </mxCell>
                 <mxCell id="70" value="" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6A1B9A;strokeWidth=1.6;rounded=0;" parent="1" vertex="1">
@@ -207,13 +207,6 @@
                             <mxPoint x="903" y="250"/>
                             <mxPoint x="750" y="250"/>
                         </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="97" value="" style="edgeStyle=none;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1">
-                    <mxGeometry width="80" relative="1" as="geometry">
-                        <mxPoint x="570" y="310" as="sourcePoint"/>
-                        <mxPoint x="650" y="310" as="targetPoint"/>
-                        <Array as="points"/>
                     </mxGeometry>
                 </mxCell>
             </root>
