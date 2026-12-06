@@ -247,16 +247,24 @@
                 <mxCell id="244" value="p₁₉₆" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12;fontColor=#17202a;fontStyle=1;align=center;verticalAlign=middle;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1.5;rounded=0;" parent="1" vertex="1">
                     <mxGeometry x="576" y="570" width="46" height="32" as="geometry"/>
                 </mxCell>
-                <mxCell id="366" value="" style="noEdgeStyle=1;rounded=1;arcSize=14;html=1;strokeColor=#2D7600;strokeWidth=7;opacity=48;endArrow=block;endFill=1;endSize=5;startArrow=none;dashed=0;orthogonalLoop=0;" parent="1" edge="1">
+                <mxCell id="366" value="" style="noEdgeStyle=1;rounded=1;arcSize=32;html=1;strokeColor=#2D7600;strokeWidth=7;opacity=48;endArrow=none;endFill=1;endSize=5;startArrow=none;dashed=0;orthogonalLoop=0;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="117" y="428" as="sourcePoint"/>
-                        <mxPoint x="334" y="586" as="targetPoint"/>
+                        <mxPoint x="285" y="530" as="targetPoint"/>
                         <Array as="points">
                             <mxPoint x="117" y="474"/>
                             <mxPoint x="303" y="474"/>
                             <mxPoint x="303" y="502"/>
                             <mxPoint x="117" y="502"/>
                             <mxPoint x="117" y="530"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="368" value="" style="noEdgeStyle=1;rounded=1;arcSize=32;html=1;strokeColor=#2D7600;strokeWidth=7;opacity=48;endArrow=none;endFill=1;endSize=5;startArrow=none;dashed=1;dashPattern=12 8;fixDash=1;orthogonalLoop=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="285" y="530" as="sourcePoint"/>
+                        <mxPoint x="135" y="586" as="targetPoint"/>
+                        <Array as="points">
                             <mxPoint x="303" y="530"/>
                             <mxPoint x="303" y="558"/>
                             <mxPoint x="117" y="558"/>
@@ -264,15 +272,35 @@
                         </Array>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="367" value="" style="noEdgeStyle=1;rounded=1;arcSize=14;html=1;strokeColor=#006EAF;strokeWidth=7;opacity=48;endArrow=block;endFill=1;endSize=5;startArrow=none;dashed=0;orthogonalLoop=0;" parent="1" edge="1">
+                <mxCell id="369" value="" style="noEdgeStyle=1;rounded=1;arcSize=32;html=1;strokeColor=#2D7600;strokeWidth=7;opacity=48;endArrow=block;endFill=1;endSize=5;startArrow=none;dashed=0;orthogonalLoop=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="135" y="586" as="sourcePoint"/>
+                        <mxPoint x="334" y="586" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="367" value="" style="noEdgeStyle=1;rounded=1;arcSize=32;html=1;strokeColor=#006EAF;strokeWidth=7;opacity=48;endArrow=none;endFill=1;endSize=5;startArrow=none;dashed=0;orthogonalLoop=0;" parent="1" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="630" y="586" as="sourcePoint"/>
-                        <mxPoint x="413" y="428" as="targetPoint"/>
+                        <mxPoint x="431" y="586" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="370" value="" style="noEdgeStyle=1;rounded=1;arcSize=32;html=1;strokeColor=#006EAF;strokeWidth=7;opacity=48;endArrow=none;endFill=1;endSize=5;startArrow=none;dashed=1;dashPattern=12 8;fixDash=1;orthogonalLoop=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="431" y="586" as="sourcePoint"/>
+                        <mxPoint x="581" y="530" as="targetPoint"/>
                         <Array as="points">
                             <mxPoint x="413" y="586"/>
                             <mxPoint x="413" y="558"/>
                             <mxPoint x="599" y="558"/>
                             <mxPoint x="599" y="530"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="371" value="" style="noEdgeStyle=1;rounded=1;arcSize=32;html=1;strokeColor=#006EAF;strokeWidth=7;opacity=48;endArrow=block;endFill=1;endSize=5;startArrow=none;dashed=0;orthogonalLoop=0;" parent="1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="581" y="530" as="sourcePoint"/>
+                        <mxPoint x="413" y="428" as="targetPoint"/>
+                        <Array as="points">
                             <mxPoint x="413" y="530"/>
                             <mxPoint x="413" y="502"/>
                             <mxPoint x="599" y="502"/>
