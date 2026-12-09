@@ -41,6 +41,7 @@ Subject 2 thấp hơn hai subject còn lại khoảng 20 điểm phần trăm To
 
 Dữ liệu kết quả: [test_metrics_summary.json](../261028/egoevResult/test_eval/test_metrics_summary.json), [per_subject_metrics.csv](../261028/egoevResult/test_eval/per_subject_metrics.csv), [per_class_metrics.csv](../261028/egoevResult/test_eval/per_class_metrics.csv), [test_predictions.csv](../261028/egoevResult/test_eval/test_predictions.csv).
 
+
 ### 2. Xuất keyframe và phân tích lỗi
 
 Em đã xuất 184 keyframe theo danh sách mẫu đã chọn (76 mẫu dự đoán đúng và 108 mẫu dự đoán sai) để phân tích định tính. Đây là số mẫu được chọn để minh họa, không phải tổng số dự đoán đúng/sai trên toàn bộ tập test. Có một file keyframe đúng đang có kích thước 0 byte, cần xuất lại trước khi đưa vào bài báo.
