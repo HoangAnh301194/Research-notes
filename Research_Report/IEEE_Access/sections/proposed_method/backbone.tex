@@ -73,6 +73,8 @@ Among the available VideoMamba variants, the Tiny configuration is adopted to in
 The compact architecture is particularly relevant to the proposed clip-based framework, in which the backbone is repeatedly evaluated over overlapping temporal windows. This choice establishes a compact model configuration for investigating recognition performance and temporal localization under computational constraints, without presupposing an empirical advantage over other architectures.
 
 \subsubsection{Video Representation and Preprocessing}
+\label{sec:preprocessing}
+The isolated evaluation preprocessing operator $\mathcal P_{\mathrm{iso}}$ introduced in Section~\ref{sec:framework} consists of temporal sampling followed by spatial preprocessing, including resizing, center cropping, pixel scaling, and channel-wise normalization. The temporal sampling protocol used for fine-tuning is distinguished from that used for isolated evaluation below.
 Gesture instances vary in duration and motion speed. During fine-tuning with frame sampling rate $r=2$ (nominal span $Tr$), annotated segments longer than $Tr$ frames are sampled from a random $Tr$-frame sub-window (or a centered $Tr$-frame sub-window during validation) into $T$ frames, whereas shorter segments are sampled across the available interval with boundary clamping; horizontal flipping is disabled to preserve directional left/right gesture semantics. During isolated evaluation, each labeled interval $[s,e]$ is uniformly sampled across its full extent at $T$ zero-based positions ($T>1$):
 \begin{equation}
 u_i=\operatorname{round}\left(s+\frac{i(e-s)}{T-1}\right),

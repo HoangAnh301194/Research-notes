@@ -60,7 +60,7 @@ In isolated gesture classification, the temporal boundaries of an annotated inte
 \mathcal V_{s:e}=\{I_t\}_{t=s}^{e}.
 \label{eq:isolated_interval}
 \end{equation}
-A temporal sampling and preprocessing operator $\mathcal P_{\mathrm{iso}}$ converts this interval into a fixed-length input clip:
+Let $\mathcal P_{\mathrm{iso}}$ denote the isolated video preprocessing operator, which comprises temporal sampling and spatial preprocessing, as detailed in Section~\ref{sec:preprocessing}. The annotated video interval is transformed into a fixed-length input clip as follows:
 \begin{equation}
 \mathbf X=\mathcal P_{\mathrm{iso}}(\mathcal V_{s:e})
 \in\mathbb R^{3\times T\times H\times W},
