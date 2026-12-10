@@ -8,3 +8,5 @@ B,.... mô tả các khối trong pipeline method
 
 
 
+bỏ chữ trong các figure chỉ để a b c,.... 
+
