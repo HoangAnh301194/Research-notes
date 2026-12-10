@@ -52,7 +52,7 @@ CTPGesture v1 & 32 & 8 & 16 & 2\\
 \begin{figure*}[!t]
 \centering
 \methodfigure{Fig3}{Temporal inference and probability aggregation}
-\caption{Overlapping temporal window inference and frame-level probability aggregation for continuous gesture recognition. The IPN-Hand example uses $L=64$, $S=16$, $T=16$, and $q=4$. Each overlapping stack depicts the $T=16$ sampled frames in temporal order; the highlighted frame $t=40$ is covered by $\mathcal K(40)=\{0,1,2\}$. The shared VideoMamba-Tiny classifier produces window-level probability vectors, which are averaged uniformly for each covered frame before argmax classification. Probability values are illustrative.}
+\caption{Overlapping temporal window inference and frame-level probability aggregation for continuous gesture recognition. (a) The IPN-Hand example uses $L=64$, $S=16$, $T=16$, and $q=4$ (75\% window overlap). Each stack contains 16 sampled frames; the final four thumbnails are taken from their corresponding temporal positions in the same IPN-Hand video (4CM11\_13\_R\_\_30.avi). Frame $t=40$ is covered by $\mathcal K(40)=\{0,1,2\}$. (b) The shared VideoMamba-Tiny classifier produces window-level class probability vectors. (c) Uniform averaging over the covering windows yields frame-level probabilities, followed by argmax classification. Probability values are illustrative, not experimental measurements.}
 \label{fig:temporal}
 \end{figure*}
 
@@ -80,7 +80,7 @@ and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timelin
 \begin{figure*}[!t]
 \centering
 \methodfigure{Fig_segments}{Temporal segment reconstruction and optional refinement}
-\caption{Temporal segment reconstruction and optional temporal refinement. (a) The primary RAW pipeline groups consecutive identical frame labels into maximal runs and discards No Gesture ($c=0$) intervals. (b) Optional ablation operations: three-window probability smoothing before frame-level aggregation, followed by same-class gap linking and short-segment suppression after segment reconstruction. Neighbor filling may reassign short runs to the shared foreground class of eligible adjacent segments. The displayed values and intervals are illustrative, not experimental results.}
+\caption{Temporal segment reconstruction and optional temporal refinement. (a) In the primary RAW pipeline, consecutive identical frame labels are grouped into maximal runs and No Gesture ($c=0$) intervals are discarded. (b) Optional ablation operations: (i) three-window probability smoothing before frame-level aggregation, (ii) same-class gap linking after segment reconstruction, and (iii) short-segment suppression after gap linking. Neighbor filling may reassign short runs to the shared foreground class of eligible adjacent segments. The displayed values and intervals are illustrative, not experimental results.}
 \label{fig:segments}
 \end{figure*}
 

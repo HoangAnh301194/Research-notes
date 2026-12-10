@@ -106,7 +106,7 @@ patch tokens. With $(P_t,P_h,P_w)=(1,16,16)$ and $d=192$, each clip yields $N_p=
 \begin{figure*}[!t]
 \centering
 \methodfigure{Fig2}{VideoMamba-Tiny architecture}
-\caption{Clip-to-class architecture of VideoMamba-Tiny, adopted from \cite{li2024videomamba}, with spatio-temporal embedding and bidirectional selective state space modeling.}
+\caption{VideoMamba-Tiny architecture, adapted from \cite{li2024videomamba}. (a) Clip-to-class computation: a $3\times16\times224\times224$ input is embedded into $16\times196+1=3137$ tokens (including CLS), with $14\times14$ spatial patches per frame. (b) Spatial-first bidirectional scanning and the B-Mamba block; the backward scan reverses the token order, and both branches share the gating signal $\sigma$. Sequence reversal restores token alignment before element-wise summation. RGB thumbnails are illustrative.}
 \label{fig:backbone}
 \end{figure*}
 

@@ -7,7 +7,7 @@
                 <mxCell id="2" value="" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=16;fontColor=#17202a;fontStyle=0;align=center;verticalAlign=middle;fillColor=#f9f7ed;strokeColor=none;strokeWidth=2;rounded=0;rounded=1;arcSize=9;" parent="1" vertex="1">
                     <mxGeometry x="20" y="11" width="1196" height="278" as="geometry"/>
                 </mxCell>
-                <mxCell id="3" value="(a) Clip-to-class computation" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;fillColor=#ffffff;strokeColor=#36393d;strokeWidth=2;rounded=0;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                <mxCell id="3" value="(a)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=20;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;fillColor=#ffffff;strokeColor=#36393d;strokeWidth=2;rounded=0;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
                     <mxGeometry x="34" y="25" width="1172" height="32" as="geometry"/>
                 </mxCell>
                 <mxCell id="4" value="" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#647687;strokeWidth=1.6;rounded=0;" parent="1" vertex="1">
@@ -125,19 +125,17 @@
                 <mxCell id="49" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#36393d;strokeWidth=2.5;endArrow=block;endFill=1;startArrow=none;fontFamily=Arial;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" parent="1" source="43" target="44" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="50" value="Input: 3 × 16 × 224 × 224  |  Spatial patches: 14 × 14 per frame  |  16 × 196 + 1 CLS = 3,137 tokens" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=15;fontColor=#17202a;fontStyle=0;align=left;verticalAlign=middle;fillColor=#ffffff;strokeColor=#36393d;strokeWidth=2;rounded=0;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
-                    <mxGeometry x="43" y="251" width="1150" height="25" as="geometry"/>
-                </mxCell>
+                
                 <mxCell id="51" value="" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=none;strokeWidth=2;rounded=1;arcSize=9;" parent="1" vertex="1">
                     <mxGeometry x="22" y="302" width="1196" height="390" as="geometry"/>
                 </mxCell>
-                <mxCell id="52" value="(b) Spatial-first bidirectional spatiotemporal scan &amp;amp; B-Mamba block (adapted from VideoMamba)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=19;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                <mxCell id="52" value="(b)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=19;fontColor=#17202a;fontStyle=1;align=left;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
                     <mxGeometry x="36" y="309" width="1150" height="30" as="geometry"/>
                 </mxCell>
                 <mxCell id="53" value="" style="whiteSpace=wrap;html=1;fillColor=#95F1F1;strokeColor=none;strokeWidth=2;rounded=1;arcSize=6;" parent="1" vertex="1">
                     <mxGeometry x="38" y="348" width="600" height="328" as="geometry"/>
                 </mxCell>
-                <mxCell id="54" value="Spatial-First 3D Spatiotemporal Scan (spatial patches → frames)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=14.5;fontColor=#17202a;fontStyle=1;align=center;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                <mxCell id="54" value="Spatial-first scan" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=14.5;fontColor=#17202a;fontStyle=1;align=center;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
                     <mxGeometry x="46" y="354" width="584" height="24" as="geometry"/>
                 </mxCell>
                 <mxCell id="55" value="Forward Scan (1 → N)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=14;fontColor=#2D7600;fontStyle=1;align=center;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
@@ -310,13 +308,11 @@
                         </Array>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="265" value="Each frame Tₖ has 14 × 14 = 196 spatial patches; forward &amp;amp; backward scans traverse the exact reverse 1D token order." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12.5;fontColor=#17202a;fontStyle=0;align=center;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
-                    <mxGeometry x="46" y="618" width="584" height="44" as="geometry"/>
-                </mxCell>
+                
                 <mxCell id="300" value="" style="whiteSpace=wrap;html=1;fillColor=#97E89C;strokeColor=none;strokeWidth=2;rounded=1;arcSize=6;" parent="1" vertex="1">
                     <mxGeometry x="656" y="348" width="544" height="328" as="geometry"/>
                 </mxCell>
-                <mxCell id="301" value="Bidirectional Mamba (B-Mamba) Block (× 24 layers)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=15;fontColor=#17202a;fontStyle=1;align=center;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+                <mxCell id="301" value="B-Mamba (× 24)" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=15;fontColor=#17202a;fontStyle=1;align=center;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
                     <mxGeometry x="666" y="354" width="524" height="24" as="geometry"/>
                 </mxCell>
                 <mxCell id="302" value="Input&lt;br&gt;Z⁽ˡ⁻¹⁾" style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12.5;fontColor=#17202a;fontStyle=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#36393d;strokeWidth=1.8;rounded=0;" parent="1" vertex="1">
@@ -403,10 +399,8 @@
                 <mxCell id="364" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#36393d;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="340" target="341" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="365" value="Forward &amp;amp; backward branches share the same gating signal σ; sequence flip aligns token indices before element-wise summation ⊕." style="whiteSpace=wrap;html=1;fontFamily=Arial;fontSize=12.5;fontColor=#17202a;fontStyle=0;align=center;verticalAlign=middle;text;strokeColor=none;fillColor=none;" parent="1" vertex="1">
-                    <mxGeometry x="666" y="618" width="524" height="44" as="geometry"/>
-                </mxCell>
-            <mxCell id="417" value="Illustrative RGB thumbnails" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=10;fontColor=#647687;align=center;" parent="1" vertex="1"><mxGeometry x="36" y="219" width="210" height="18" as="geometry"/></mxCell>
+                
+            
             </root>
         </mxGraphModel>
     </diagram>
