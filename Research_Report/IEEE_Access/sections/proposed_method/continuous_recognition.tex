@@ -1,6 +1,6 @@
 \subsection{Continuous Gesture Recognition}
 \label{sec:continuous}
-The clip-level classifier alone does not locate gestures in an untrimmed video. We construct overlapping windows, sample a fixed number of frames per window, and convert the resulting probabilities into a dense temporal representation. Figure~\ref{fig:temporal} illustrates window inference and probability aggregation; Fig.~\ref{fig:segments} shows the subsequent temporal segment reconstruction.
+The clip-level classifier alone does not locate gestures in an untrimmed video. We construct overlapping windows, sample a fixed number of frames per window, and convert the resulting probabilities into a dense temporal representation. Figure~\ref{fig:temporal} illustrates window inference and probability aggregation; Fig.~\ref{fig:segments} shows temporal segment reconstruction and optional refinement.
 
 \subsubsection{Overlapping Temporal Window Construction}
 Let $L$ denote window length and $S$ the stride ($1\leq S\leq L$). For $N>L$, the regular window starts are
@@ -52,7 +52,7 @@ CTPGesture v1 & 32 & 8 & 16 & 2\\
 \begin{figure*}[!t]
 \centering
 \methodfigure{Fig3}{Temporal inference and probability aggregation}
-\caption{Overlapping temporal window inference and frame-level probability aggregation for continuous gesture recognition. The IPN-Hand example uses $L=64$, $S=16$, $T=16$, and $q=4$. Each overlapping stack depicts the $T=16$ sampled frame planes in temporal order; the highlighted frame $t=40$ is covered by $\mathcal K(40)=\{0,1,2\}$. The shared VideoMamba-Tiny classifier produces window-level probability vectors, which are averaged uniformly for each covered frame before argmax classification. Probability values are illustrative.}
+\caption{Overlapping temporal window inference and frame-level probability aggregation for continuous gesture recognition. The IPN-Hand example uses $L=64$, $S=16$, $T=16$, and $q=4$. Each overlapping stack depicts the $T=16$ sampled frames in temporal order; the highlighted frame $t=40$ is covered by $\mathcal K(40)=\{0,1,2\}$. The shared VideoMamba-Tiny classifier produces window-level probability vectors, which are averaged uniformly for each covered frame before argmax classification. Probability values are illustrative.}
 \label{fig:temporal}
 \end{figure*}
 
@@ -75,17 +75,17 @@ Collecting label transition indices
 \begin{equation}
 \mathcal B=\{t:1\leq t<N,\ \hat y_t\neq\hat y_{t-1}\}
 \end{equation}
-and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations (Fig.~\ref{fig:segments}).
+and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations (Fig.~\ref{fig:segments}(a)).
 
 \begin{figure*}[!t]
 \centering
-\methodfigure{Fig_segments}{Temporal gesture segment reconstruction}
-\caption{Temporal gesture segment reconstruction from raw frame-level predictions. Consecutive identical labels are first grouped into maximal constant-label runs; No Gesture ($c=0$) runs are then discarded. Each remaining run yields an inclusive start and end frame and its predicted class. The displayed frame indices and labels are an illustrative excerpt, not an experimental result.}
+\methodfigure{Fig_segments}{Temporal segment reconstruction and optional refinement}
+\caption{Temporal segment reconstruction and optional temporal refinement. (a) The primary RAW pipeline groups consecutive identical frame labels into maximal runs and discards No Gesture ($c=0$) intervals. (b) Optional ablation operations: three-window probability smoothing before frame-level aggregation, followed by same-class gap linking and short-segment suppression after segment reconstruction. Neighbor filling may reassign short runs to the shared foreground class of eligible adjacent segments. The displayed values and intervals are illustrative, not experimental results.}
 \label{fig:segments}
 \end{figure*}
 
 \subsubsection{Optional Temporal Refinement}
-When enabled for post-processing ablation, a three-window moving average with edge replication is applied before frame-level aggregation:
+As illustrated in Fig.~\ref{fig:segments}(b), when enabled for post-processing ablation, a three-window moving average with edge replication is applied before frame-level aggregation:
 \begin{equation}
 \tilde{\mathbf p}_k=
 \frac{\mathbf p_{\max(0,k-1)}+\mathbf p_k+
