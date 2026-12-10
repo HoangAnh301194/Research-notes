@@ -1,6 +1,6 @@
 \subsection{Continuous Gesture Recognition}
 \label{sec:continuous}
-The clip-level classifier alone does not locate gestures in an untrimmed video. We construct overlapping windows, sample a fixed number of frames per window, and convert the resulting probabilities into a dense temporal representation. Figure~\ref{fig:temporal} illustrates the procedure.
+The clip-level classifier alone does not locate gestures in an untrimmed video. We construct overlapping windows, sample a fixed number of frames per window, and convert the resulting probabilities into a dense temporal representation. Figure~\ref{fig:temporal} illustrates window inference and probability aggregation; Fig.~\ref{fig:segments} shows the subsequent temporal segment reconstruction.
 
 \subsubsection{Overlapping Temporal Window Construction}
 Let $L$ denote window length and $S$ the stride ($1\leq S\leq L$). For $N>L$, the regular window starts are
@@ -33,7 +33,7 @@ Each window is sampled into $T$ frames. For the implemented settings, $L$ is div
 \mathbf X_k=\{I_{\min(s_k+iq,N-1)}\}_{i=0}^{T-1}.
 \label{eq:window_sampling}
 \end{equation}
-Index clipping handles short videos. Unlike $S$, which controls the spacing of window predictions, $q$ controls the spacing of sampled frames within a window. Thus, the temporal coverage is decoupled from the backbone input size. The current configurations are shown in Table~\ref{tab:windows} and illustrated in Fig.~\ref{fig:temporal}(a).
+Index clipping handles short videos. Unlike $S$, which controls the spacing of window predictions, $q$ controls the spacing of sampled frames within a window. Thus, the temporal coverage is decoupled from the backbone input size. The current configurations are shown in Table~\ref{tab:windows} and illustrated in Fig.~\ref{fig:temporal}.
 
 \begin{table}[!t]
 \caption{Implemented continuous inference settings.}
@@ -52,12 +52,12 @@ CTPGesture v1 & 32 & 8 & 16 & 2\\
 \begin{figure*}[!t]
 \centering
 \methodfigure{Fig3}{Temporal inference and probability aggregation}
-\caption{Temporal inference and probability aggregation for continuous gesture recognition. (a) Overlapping temporal windows and fixed-stride sampling ($L$, $S$, $T$, and $q$; dots mark sampled frames $s_k+iq$, illustrated on IPN-Hand with $t=40$ covered by $\mathcal{K}(40)=\{0,1,2\}$). (b) Window-to-frame uniform probability averaging (distinct from majority voting) and argmax classification using illustrative probability vectors. (c) Temporal segment reconstruction grouping maximal constant-label runs of $\hat{y}_t$ and discarding No Gesture ($c=0$) intervals to form the primary RAW foreground segment set $\hat{\mathcal{G}}$.}
+\caption{Overlapping temporal window inference and frame-level probability aggregation for continuous gesture recognition. The IPN-Hand example uses $L=64$, $S=16$, $T=16$, and $q=4$. The markers indicate sampled frames; the highlighted frame $t=40$ is covered by $\mathcal K(40)=\{0,1,2\}$. The shared VideoMamba-Tiny classifier produces window-level probability vectors, which are averaged uniformly for each covered frame before argmax classification. Probability values are illustrative.}
 \label{fig:temporal}
 \end{figure*}
 
 \subsubsection{Window-to-Frame Probability Aggregation}
-For each window $k\in\{0,\ldots,K-1\}$ with $K=|\mathcal S|$, the trained classifier outputs a probability vector $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$. Let $\mathcal K(t)=\{k:s_k\leq t\leq e_k\}$ denote the set of windows covering frame $t$. Frame-level class probabilities are computed by uniform arithmetic averaging over all covering windows (Fig.~\ref{fig:temporal}(b)):
+For each window $k\in\{0,\ldots,K-1\}$ with $K=|\mathcal S|$, the trained classifier outputs a probability vector $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$. Let $\mathcal K(t)=\{k:s_k\leq t\leq e_k\}$ denote the set of windows covering frame $t$. Frame-level class probabilities are computed by uniform arithmetic averaging over all covering windows (Fig.~\ref{fig:temporal}):
 \begin{equation}
 \bar p_{t,c}=
 \frac{1}{|\mathcal K(t)|}\sum_{k\in\mathcal K(t)}p_{k,c},
@@ -75,7 +75,14 @@ Collecting label transition indices
 \begin{equation}
 \mathcal B=\{t:1\leq t<N,\ \hat y_t\neq\hat y_{t-1}\}
 \end{equation}
-and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations (Fig.~\ref{fig:temporal}(c)).
+and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations (Fig.~\ref{fig:segments}).
+
+\begin{figure*}[!t]
+\centering
+\methodfigure{Fig_segments}{Temporal gesture segment reconstruction}
+\caption{Temporal gesture segment reconstruction from raw frame-level predictions. Consecutive identical labels are grouped at label transitions; No Gesture ($c=0$) runs are discarded. Each remaining run yields an inclusive start and end frame and its predicted class. The displayed frame indices and labels are an illustrative excerpt, not an experimental result.}
+\label{fig:segments}
+\end{figure*}
 
 \subsubsection{Optional Temporal Refinement}
 As illustrated in Fig.~\ref{fig:refinement}, when enabled for post-processing ablation, a three-window moving average with edge replication is applied before frame-level aggregation:
