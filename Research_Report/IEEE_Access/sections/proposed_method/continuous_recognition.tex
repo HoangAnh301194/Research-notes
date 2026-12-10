@@ -33,7 +33,7 @@ Each window is sampled into $T$ frames. For the implemented settings, $L$ is div
 \mathbf X_k=\{I_{\min(s_k+iq,N-1)}\}_{i=0}^{T-1}.
 \label{eq:window_sampling}
 \end{equation}
-Index clipping handles short videos. Unlike $S$, which controls the spacing of window predictions, $q$ controls the spacing of sampled frames within a window. Thus, the temporal coverage is decoupled from the backbone input size. The current configurations are shown in Table~\ref{tab:windows}.
+Index clipping handles short videos. Unlike $S$, which controls the spacing of window predictions, $q$ controls the spacing of sampled frames within a window. Thus, the temporal coverage is decoupled from the backbone input size. The current configurations are shown in Table~\ref{tab:windows} and illustrated in Fig.~\ref{fig:temporal}(a).
 
 \begin{table}[!t]
 \caption{Implemented continuous inference settings.}
@@ -51,13 +51,13 @@ CTPGesture v1 & 32 & 8 & 16 & 2\\
 
 \begin{figure*}[!t]
 \centering
-\methodfigure{Fig3}{Temporal sampling and probability aggregation}
-\caption{Continuous inference timeline processing: (a) overlapping temporal windows and fixed-stride sampling, (b) window-to-frame probability aggregation and segment extraction, and (c) optional temporal post-processing.}
+\methodfigure{Fig3}{Temporal inference and probability aggregation}
+\caption{Temporal inference and probability aggregation for continuous gesture recognition. (a) Overlapping temporal windows and fixed-stride sampling ($L$, $S$, $T$, and $q$; dots mark sampled frames $s_k+iq$, illustrated on IPN-Hand with $t=40$ covered by $\mathcal{K}(40)=\{0,1,2\}$). (b) Window-to-frame uniform probability averaging (distinct from majority voting) and argmax classification using illustrative probability vectors. (c) Temporal segment reconstruction grouping maximal constant-label runs of $\hat{y}_t$ and discarding No Gesture ($c=0$) intervals to form the primary RAW foreground segment set $\hat{\mathcal{G}}$.}
 \label{fig:temporal}
 \end{figure*}
 
 \subsubsection{Window-to-Frame Probability Aggregation}
-For each window $k\in\{0,\ldots,K-1\}$ with $K=|\mathcal S|$, the trained classifier outputs a probability vector $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$. Let $\mathcal K(t)=\{k:s_k\leq t\leq e_k\}$ denote the set of windows covering frame $t$. Frame-level class probabilities are computed by uniform arithmetic averaging over all covering windows:
+For each window $k\in\{0,\ldots,K-1\}$ with $K=|\mathcal S|$, the trained classifier outputs a probability vector $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$. Let $\mathcal K(t)=\{k:s_k\leq t\leq e_k\}$ denote the set of windows covering frame $t$. Frame-level class probabilities are computed by uniform arithmetic averaging over all covering windows (Fig.~\ref{fig:temporal}(b)):
 \begin{equation}
 \bar p_{t,c}=
 \frac{1}{|\mathcal K(t)|}\sum_{k\in\mathcal K(t)}p_{k,c},
@@ -75,14 +75,21 @@ Collecting label transition indices
 \begin{equation}
 \mathcal B=\{t:1\leq t<N,\ \hat y_t\neq\hat y_{t-1}\}
 \end{equation}
-and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations.
+and sorting $\{0,N\}\cup\mathcal B$ as $(b_0,\ldots,b_J)$ partitions the timeline into maximal constant-label runs $(b_j,b_{j+1}-1,\hat y_{b_j})$ for $j=0,\ldots,J-1$. Discarding runs with $\hat y_{b_j}=0$ yields the predicted foreground segment set $\hat{\mathcal G}$ without requiring test-time boundary annotations (Fig.~\ref{fig:temporal}(c)).
 
 \subsubsection{Optional Temporal Refinement}
-When enabled for post-processing ablation, a three-window moving average with edge replication is applied before frame-level aggregation:
+As illustrated in Fig.~\ref{fig:refinement}, when enabled for post-processing ablation, a three-window moving average with edge replication is applied before frame-level aggregation:
 \begin{equation}
 \tilde{\mathbf p}_k=
 \frac{\mathbf p_{\max(0,k-1)}+\mathbf p_k+
 \mathbf p_{\min(K-1,k+1)}}{3}.
 \end{equation}
 Subsequent heuristic segment-level operations may (i) iteratively merge same-class foreground segments separated by short intervening intervals of at most $\tau_{\mathrm{gap}}$ frames (regardless of the intervening label), and (ii) suppress foreground segments shorter than $\tau_{\mathrm{min}}$ frames by reassigning them to No Gesture, or---when neighbor filling is enabled---to the shared foreground class if both immediately adjacent segments carry the same non-background label and each lasts at least $\tau_{\mathrm{min}}$ frames. Raw predictions without refinement serve as the primary baseline; these conventional heuristics are not claimed as novel contributions.
+
+\begin{figure*}[!t]
+\centering
+\methodfigure{Fig_refinement}{Optional temporal post-processing}
+\caption{Optional temporal post-processing evaluated in ablation studies, contrasted with the primary RAW baseline that bypasses Steps~1--3. (a) Step~1: three-window moving-average probability smoothing with edge replication applied before frame-level aggregation (illustrative vectors). (b) Step~2: iterative same-class gap linking for intervening intervals $g \leq \tau_{\mathrm{gap}}$. (c) Step~3: suppression of short foreground segments with duration $d < \tau_{\mathrm{min}}$, reassigned to No Gesture or to the shared flanking foreground class when neighbor filling is enabled.}
+\label{fig:refinement}
+\end{figure*}
 
