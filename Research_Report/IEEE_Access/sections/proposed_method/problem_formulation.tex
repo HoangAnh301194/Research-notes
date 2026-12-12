@@ -1,4 +1,18 @@
-\subsection{Problem Formulation and Overall Framework}
+% Section-level overview (before the first numbered subsection).
+We propose a lightweight RGB-based framework for hand gesture recognition using VideoMamba-Tiny as a shared clip-level classifier. As illustrated in Fig.~\ref{fig:framework}, the framework comprises three pipelines: clip-level fine-tuning, isolated gesture classification, and continuous gesture recognition.
+
+In Fig.~\ref{fig:framework}(a), VideoMamba-Tiny is fine-tuned on annotated gesture clips to learn spatio-temporal representations. In the isolated recognition pipeline (Fig.~\ref{fig:framework}(b)), an annotated gesture interval is sampled into a fixed-length clip and classified directly. In the continuous recognition pipeline (Fig.~\ref{fig:framework}(c)), overlapping temporal windows are extracted from an untrimmed video and sampled into fixed-length clips. Each window-level probability vector is assigned to all frames within its temporal interval. The probability vectors from all covering windows are averaged to obtain frame-level predictions, which are subsequently used to reconstruct gesture categories and temporal boundaries.
+
+For each dataset, the same fine-tuned checkpoint is reused for both recognition protocols. The continuous inference pipeline introduces no additional learnable parameters and does not require ground-truth gesture boundaries at inference time. The following subsections detail the problem formulation, the recognition backbone, the temporal inference procedure, and its computational considerations.
+
+\begin{figure*}[!t]
+\centering
+\methodfigure{Fig1}{Overall framework}
+\caption{Overall framework of the RGB-based gesture recognition method, comprising (a) clip-level fine-tuning, (b) isolated gesture classification, and (c) offline continuous gesture recognition.}
+\label{fig:framework}
+\end{figure*}
+
+\subsection{Problem Formulation}
 \label{sec:framework}
 % ======================================================================
 % RESEARCH NOTES Q1--Q2 | working material, not part of compiled manuscript
@@ -81,16 +95,6 @@ and the corresponding foreground segment set
 \end{equation}
 where $M$ is the number of predicted foreground segments, and $\hat s_j$, $\hat e_j$, and $\hat c_j\neq 0$ denote the inclusive start, inclusive end, and category of segment $j$, respectively.
 
-As illustrated in Fig.~\ref{fig:framework}, the framework comprises clip-level fine-tuning and two evaluation protocols: isolated gesture classification and offline continuous gesture recognition. For each dataset, VideoMamba-Tiny is fine-tuned once, and the same resulting checkpoint is used for both protocols without training an additional temporal segmentation network. In continuous inference, overlapping temporal windows are extracted from the untrimmed video and sampled into fixed-length clips. Each window-level probability vector is assigned to all frames within its temporal interval. For each frame, the probability vectors from all covering windows are averaged to obtain frame-level class probabilities. Foreground gesture segments are then extracted from the resulting frame-level predictions without requiring ground-truth boundaries at inference time.
-
 The modular design separates clip-level classification from temporal localization and retains the fixed input size of the backbone while allowing the temporal coverage of each observation window to vary. The window length $L$ determines the nominal observation span, temporal sampling maps each window to $T$ input frames, and the window stride $S$ controls the density of clip-level predictions. For a fixed input size, changing the temporal coverage does not increase the number of input tokens per model evaluation, whereas reducing the window stride generally increases the number of model evaluations.
 
-The aggregation and segmentation stages introduce no additional learnable parameters. This design provides a controlled setting for investigating the trade-off between gesture classification performance, temporal localization accuracy, and computational efficiency without introducing a separate trainable segmentation network. However, since each window produces a single class probability vector, temporal localization depends on the quality of the clip-level predictions and the temporal inference configuration, particularly for windows spanning gesture boundaries or containing multiple gesture categories. The inference procedure and its computational considerations are detailed in Sections~\ref{sec:continuous} and \ref{sec:scope}, respectively.
-
-\begin{figure*}[!t]
-\centering
-\methodfigure{Fig1}{Overall framework}
-\caption{Overall framework of the RGB-based gesture recognition method, comprising (a) clip-level fine-tuning, (b) isolated gesture classification, and (c) offline continuous gesture recognition.}
-\label{fig:framework}
-\end{figure*}
-
+Since each window produces a single class probability vector, temporal localization depends on the quality of the clip-level predictions and the temporal inference configuration, particularly for windows spanning gesture boundaries or containing multiple gesture categories. The inference procedure and its computational considerations are detailed in Sections~\ref{sec:continuous} and \ref{sec:scope}, respectively.
