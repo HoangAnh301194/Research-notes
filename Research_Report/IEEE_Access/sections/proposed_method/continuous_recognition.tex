@@ -93,5 +93,39 @@ As illustrated in Fig.~\ref{fig:segments}(b), when enabled for post-processing a
 \end{equation}
 Subsequent heuristic segment-level operations may (i) iteratively merge same-class foreground segments separated by short intervening intervals of at most $\tau_{\mathrm{gap}}$ frames (regardless of the intervening label), and (ii) suppress foreground segments shorter than $\tau_{\mathrm{min}}$ frames by reassigning them to No Gesture, or---when neighbor filling is enabled---to the shared foreground class if both immediately adjacent segments carry the same non-background label and each lasts at least $\tau_{\mathrm{min}}$ frames. Raw predictions without refinement serve as the primary baseline; these conventional heuristics are not claimed as novel contributions.
 
+Algorithm~\ref{alg:continuous} summarizes the raw continuous inference pipeline, from temporal window construction to foreground segment reconstruction. The optional refinement operations described above are not included.
 
-
+\begin{algorithm}[H]
+\caption{Continuous gesture recognition using VideoMamba-Tiny.}
+\label{alg:continuous}
+\small
+\begin{algorithmic}[1]
+\Require RGB video $\mathcal V$, trained classifier $f_\theta$, $L,S,T$
+\Ensure Foreground gesture segments $\hat{\mathcal G}$
+\State $N\gets |\mathcal V|$, $q\gets L/T$
+\State Construct $\mathcal S$ using \eqref{eq:starts}
+\State $\mathbf A\gets\mathbf 0_{N\times C}$, $\mathbf n\gets\mathbf 0_N$
+\For{each $s_k\in\mathcal S$}
+    \State $e_k\gets\min(s_k+L-1,N-1)$
+    \State $\mathbf X_k\gets (I_{\min(s_k+iq,N-1)})_{i=0}^{T-1}$
+    \State $\mathbf X_k\gets\mathrm{Preprocess}(\mathbf X_k)$
+    \Comment{$3\times T\times H\times W$}
+    \State $\mathbf p_k\gets f_\theta(\mathbf X_k)$ \Comment{$C$ probabilities}
+    \For{$t=s_k,\ldots,e_k$}
+        \State $\mathbf A_t\gets\mathbf A_t+\mathbf p_k$
+        \State $n_t\gets n_t+1$
+    \EndFor
+\EndFor
+\For{$t=0,\ldots,N-1$}
+    \If{$n_t>0$}
+        \State $\bar{\mathbf p}_t\gets\mathbf A_t/n_t$
+    \Else
+        \State $\bar{\mathbf p}_t\gets(1,0,\ldots,0)$
+    \EndIf
+    \State $\hat y_t\gets\argmax_{c\in\mathcal C}\bar p_{t,c}$
+\EndFor
+\State Group consecutive identical labels into maximal runs
+\State $\hat{\mathcal G}\gets$ runs with nonzero class labels
+\State \Return $\hat{\mathcal G}$
+\end{algorithmic}
+\end{algorithm}
