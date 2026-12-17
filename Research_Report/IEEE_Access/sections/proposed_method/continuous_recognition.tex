@@ -59,6 +59,8 @@ CTPGesture v1 & 32 & 8 & 16 & 2\\
 \end{figure*}
 
 \subsubsection{Window-to-Frame Probability Aggregation}
+Overlapping temporal windows provide different contextual observations for the same temporal region, potentially yielding inconsistent class predictions. Rather than applying hard voting to discrete window-level labels, we aggregate the complete class probability distributions to retain information about competing gesture hypotheses. Uniform averaging is adopted to combine these predictions without introducing additional trainable parameters or weighting hyperparameters.
+
 For each window $k\in\{0,\ldots,K-1\}$ with $K=|\mathcal S|$, the trained classifier outputs a probability vector $\mathbf p_k=f_\theta(\mathbf X_k)\in[0,1]^C$. Let $\mathcal K(t)=\{k:s_k\leq t\leq e_k\}$ denote the set of windows covering frame $t$. Frame-level class probabilities are computed by uniform arithmetic averaging over all covering windows (Fig.~\ref{fig:temporal}):
 \begin{equation}
 \bar p_{t,c}=
