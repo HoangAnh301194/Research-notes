@@ -3,6 +3,8 @@
 The clip-level classifier alone does not locate gestures in an untrimmed video. We construct overlapping windows, sample a fixed number of frames per window, and convert the resulting probabilities into a dense temporal representation. Figure~\ref{fig:temporal} illustrates window inference and probability aggregation; Fig.~\ref{fig:segments} shows temporal segment reconstruction and optional refinement.
 
 \subsubsection{Overlapping Temporal Window Construction}
+Direct partitioning of an untrimmed video into non-overlapping clips may truncate gesture instances at window boundaries, resulting in incomplete motion observations. To reduce sensitivity to window placement, we employ overlapping temporal windows that allow the same frame interval to be covered by multiple temporal contexts. This increases the opportunity to capture complete gesture instances while retaining the fixed input size of the clip-level classifier. The degree of overlap controls the trade-off between temporal prediction density and computational cost.
+
 Let $L$ denote window length and $S$ the stride ($1\leq S\leq L$). For $N>L$, the regular window starts are
 \begin{equation}
 \mathcal S_{\mathrm{reg}}=\{kS:k=0,\ldots,\lfloor(N-L)/S\rfloor\},
